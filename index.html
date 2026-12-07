@@ -1,499 +1,441 @@
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fi">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>The Impossible Button</title>
-<style>
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    min-height: 100vh;
-    background: radial-gradient(circle at top, #20283c, #090b12 70%);
-    color: white;
-    font-family: Arial, sans-serif;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-}
-
-.game {
-    width: min(92%, 550px);
-    text-align: center;
-    padding: 30px 20px;
-}
-
-h1 {
-    font-size: clamp(30px, 7vw, 48px);
-    margin-bottom: 5px;
-    letter-spacing: 2px;
-}
-
-h1 span {
-    color: #ff4141;
-}
-
-.subtitle {
-    color: #9da9c0;
-    margin-bottom: 30px;
-}
-
-.stats {
-    display: flex;
-    justify-content: center;
-    gap: 15px;
-    margin-bottom: 30px;
-}
-
-.stat {
-    background: #171e2e;
-    border: 1px solid #303b52;
-    border-radius: 14px;
-    padding: 15px;
-    flex: 1;
-}
-
-.stat small {
-    color: #9da9c0;
-    display: block;
-    margin-bottom: 8px;
-}
-
-.stat strong {
-    font-size: 30px;
-}
-
-.arena {
-    height: 260px;
-    position: relative;
-    background: #111827;
-    border: 2px solid #303b52;
-    border-radius: 20px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    overflow: hidden;
-}
-
-#mainButton {
-    width: 155px;
-    height: 155px;
-    border: none;
-    border-radius: 50%;
-    background: linear-gradient(145deg, #ff5656, #bd1010);
-    color: white;
-    font-size: 23px;
-    font-weight: bold;
-    cursor: pointer;
-    box-shadow: 0 12px 0 #760707,
-                0 18px 30px #0008;
-    transition: transform .12s, background .15s;
-    position: absolute;
-    z-index: 2;
-}
-
-#mainButton:active {
-    transform: translateY(8px) scale(.96);
-    box-shadow: 0 4px 0 #760707;
-}
-
-#mainButton.safe {
-    background: linear-gradient(145deg, #4cff91, #009e51);
-    box-shadow: 0 12px 0 #006b36;
-}
-
-#warning {
-    position: absolute;
-    z-index: 3;
-    top: 15px;
-    left: 0;
-    width: 100%;
-    color: #ff4848;
-    font-size: 24px;
-    font-weight: 900;
-    text-shadow: 0 0 15px red;
-    display: none;
-    animation: blink .35s infinite alternate;
-    pointer-events: none;
-}
-
-@keyframes blink {
-    from { opacity: .4; }
-    to { opacity: 1; }
-}
-
-.message {
-    margin: 20px 0;
-    min-height: 25px;
-    color: #aab8d0;
-    font-weight: bold;
-}
-
-.controls {
-    display: flex;
-    justify-content: center;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-
-.action {
-    padding: 13px 25px;
-    border: none;
-    border-radius: 10px;
-    background: #4258ff;
-    color: white;
-    font-weight: bold;
-    font-size: 15px;
-    cursor: pointer;
-}
-
-.action:hover {
-    background: #6576ff;
-}
-
-#restart {
-    background: #283449;
-}
-
-.highscores {
-    margin-top: 30px;
-    background: #141c2b;
-    padding: 18px;
-    border-radius: 15px;
-    border: 1px solid #303b52;
-}
-
-.highscores h3 {
-    margin-top: 0;
-}
-
-.highscores ol {
-    padding-left: 30px;
-    text-align: left;
-    color: #c5d0e4;
-}
-
-.highscores li {
-    padding: 5px;
-}
-
-.status {
-    color: #8d9bb5;
-    font-size: 12px;
-    margin-top: 20px;
-}
-
-@media(max-width: 400px) {
-    .stat strong { font-size: 24px; }
-    #mainButton { width: 130px; height: 130px; }
-}
-</style>
-</head>
-<body>
-
-<div class="game">
-    <h1>THE <span>IMPOSSIBLE</span> BUTTON</h1>
-    <p class="subtitle">Think fast. Don't make mistakes.</p>
-
-    <div class="stats">
-        <div class="stat">
-            <small>SCORE</small>
-            <strong id="score">0</strong>
-        </div>
-        <div class="stat">
-            <small>TIME</small>
-            <strong id="time">60</strong>
-        </div>
-        <div class="stat">
-            <small>BEST</small>
-            <strong id="best">0</strong>
-        </div>
-    </div>
-
-    <div class="arena" id="arena">
-        <div id="warning">⚠ DON'T PRESS! ⚠</div>
-        <button id="mainButton" disabled>START!</button>
-    </div>
-
-    <div class="message" id="message">
-        Press START to begin!
-    </div>
-
-    <div class="controls">
-        <button class="action" id="start">START GAME</button>
-        <button class="action" id="restart">RESTART</button>
-    </div>
-
-    <div class="highscores">
-        <h3>🏆 HIGH SCORES</h3>
-        <ol id="highscores">
-            <li>No records yet!</li>
-        </ol>
-    </div>
-
-    <div class="status">
-        Every 15 seconds, things get dangerous...
-    </div>
-</div>
-
-<script>
-const button = document.getElementById("mainButton");
-const arena = document.getElementById("arena");
-const warning = document.getElementById("warning");
-
-const scoreDisplay = document.getElementById("score");
-const timeDisplay = document.getElementById("time");
-const bestDisplay = document.getElementById("best");
-const message = document.getElementById("message");
-
-let score = 0;
-let time = 60;
-let playing = false;
-let safeMode = false;
-let timer = null;
-let chaosTimer = null;
-let safeTimer = null;
-let moveTimer = null;
-
-let best = Number(localStorage.getItem("impossibleBest")) || 0;
-
-bestDisplay.textContent = best;
-
-// Sound using Web Audio API
-let audio;
-
-function sound(frequency, duration, type = "sine") {
-    try {
-        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-        if (audio.state === "suspended") audio.resume();
-
-        const oscillator = audio.createOscillator();
-        const gain = audio.createGain();
-
-        oscillator.type = type;
-        oscillator.frequency.value = frequency;
-
-        gain.gain.setValueAtTime(0.15, audio.currentTime);
-        gain.gain.exponentialRampToValueAtTime(
-            0.001, audio.currentTime + duration
-        );
-
-        oscillator.connect(gain);
-        gain.connect(audio.destination);
-
-        oscillator.start();
-        oscillator.stop(audio.currentTime + duration);
-    } catch (e) {}
-}
-
-function updateScore() {
-    scoreDisplay.textContent = score;
-}
-
-function startGame() {
-    clearAll();
-
-    score = 0;
-    time = 60;
-    playing = true;
-    safeMode = false;
-
-    updateScore();
-    timeDisplay.textContent = time;
-
-    button.disabled = false;
-    button.textContent = "PRESS ME!";
-    button.classList.remove("safe");
-
-    warning.style.display = "none";
-    button.style.left = "50%";
-    button.style.top = "50%";
-    button.style.transform = "translate(-50%, -50%)";
-
-    message.textContent = "GO! Click as fast as you can!";
-
-    timer = setInterval(() => {
-        time--;
-        timeDisplay.textContent = time;
-
-        if (time <= 0) {
-            endGame(true);
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuutti Nissinen – Portfolio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #fcecd0;
+            --text-color: #111111;
+            --accent-color: #1a1a7c;
+            --card-bg: #ffffff;
+            --border-color: #111111;
         }
-    }, 1000);
 
-    // Every 15 seconds: activate a random challenge
-    chaosTimer = setInterval(() => {
-        if (playing) challenge();
-    }, 15000);
-}
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            scroll-behavior: smooth;
+        }
 
-function challenge() {
-    if (!playing) return;
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: var(--text-color);
+            line-height: 1.5;
+        }
 
-    const type = Math.random() < 0.5 ? "warning" : "move";
+        /* Moderni yläpalkki */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 24px 48px;
+            border-bottom: 2px solid var(--border-color);
+            background-color: var(--bg-color);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(8px);
+        }
 
-    if (type === "warning") {
-        safeMode = true;
-        button.classList.add("safe");
-        button.textContent = "DON'T!";
-        warning.style.display = "block";
+        .logo a {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-decoration: none;
+            color: var(--text-color);
+        }
 
-        message.textContent = "🚨 DON'T PRESS THE GREEN BUTTON!";
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 32px;
+        }
 
-        sound(600, 0.15, "square");
+        nav a {
+            text-decoration: none;
+            color: var(--text-color);
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 1.2px;
+            position: relative;
+            padding-bottom: 4px;
+            transition: opacity 0.2s;
+        }
 
-        clearTimeout(safeTimer);
+        nav a::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: 0;
+            left: 0;
+            background-color: var(--text-color);
+            transition: width 0.3s ease;
+        }
 
-        safeTimer = setTimeout(() => {
-            safeMode = false;
-            button.classList.remove("safe");
-            button.textContent = "PRESS ME!";
-            warning.style.display = "none";
-            message.textContent = "You're still alive!";
-        }, 1800);
+        nav a:hover::after {
+            width: 100%;
+        }
 
-    } else {
-        message.textContent = "⚡ THE BUTTON IS MOVING!";
+        /* Hero-osio */
+        .hero {
+            text-align: center;
+            padding: 80px 20px 40px 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
 
-        let moves = 0;
+        .hero h1 {
+            font-size: 48px;
+            margin-bottom: 16px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
 
-        clearInterval(moveTimer);
+        .hero p {
+            font-size: 17px;
+            color: #4f4f4f;
+            max-width: 580px;
+            margin: 0 auto;
+        }
 
-        moveTimer = setInterval(() => {
-            if (!playing || moves >= 6) {
-                clearInterval(moveTimer);
-                return;
+        .section-title {
+            text-align: center;
+            margin: 50px 0 24px 0;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #555;
+        }
+
+        /* Projektiruudukko */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 24px;
+            max-width: 1200px;
+            margin: 0 auto 80px auto;
+            padding: 0 32px;
+        }
+
+        .grid-item {
+            aspect-ratio: 1 / 1;
+            border: 2px solid var(--border-color);
+            background-color: var(--card-bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 16px;
+            letter-spacing: 1px;
+            border-radius: 8px;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        }
+
+        .grid-item:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.08);
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        /* Mitä teen -osio */
+        .what-i-do {
+            max-width: 700px;
+            margin: 100px auto;
+            padding: 0 24px;
+            text-align: center;
+        }
+
+        .what-i-do h2 {
+            font-size: 36px;
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+
+        .what-i-do p {
+            font-size: 16px;
+            color: #4f4f4f;
+            line-height: 1.7;
+        }
+
+        /* Pääportfolio CTA -osio */
+        .cta-section {
+            background-color: #f4e2c2;
+            text-align: center;
+            padding: 100px 24px;
+            border-top: 2px solid var(--border-color);
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .cta-section h2 {
+            font-size: 32px;
+            margin-bottom: 24px;
+            font-weight: 700;
+        }
+
+        .cta-btn {
+            display: inline-block;
+            background-color: var(--text-color);
+            color: #fff;
+            padding: 16px 36px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 15px;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .cta-btn:hover {
+            background-color: #333;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+        }
+
+        /* Footer */
+        footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 40px 48px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .back-to-top {
+            text-decoration: none;
+            color: var(--text-color);
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .back-to-top:hover {
+            opacity: 0.6;
+        }
+
+        /* Moderni ponnahdusikkuna (Modal) */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background-color: #fff;
+            padding: 40px;
+            max-width: 680px;
+            width: 100%;
+            border-radius: 12px;
+            position: relative;
+            text-align: left;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+            animation: modalFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 24px;
+            right: 28px;
+            font-size: 28px;
+            cursor: pointer;
+            font-weight: 400;
+            color: #777;
+            transition: color 0.2s;
+        }
+
+        .close-modal:hover {
+            color: var(--text-color);
+        }
+
+        .modal-title {
+            font-size: 28px;
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+
+        .modal-desc {
+            font-size: 16px;
+            color: #555;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .modal-subtitle {
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #777;
+            margin-bottom: 12px;
+        }
+
+        .modal-images {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .modal-img-box {
+            aspect-ratio: 4 / 3;
+            background-color: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #666;
+            border: 1px solid #e0e0e0;
+        }
+
+        /* Responsiivisuus */
+        @media (max-width: 900px) {
+            .grid-container {
+                grid-template-columns: repeat(2, 1fr);
             }
+        }
 
-            const maxX = arena.clientWidth - button.offsetWidth;
-            const maxY = arena.clientHeight - button.offsetHeight;
+        @media (max-width: 600px) {
+            header {
+                padding: 16px 20px;
+                flex-direction: column;
+                gap: 16px;
+            }
+            nav ul {
+                gap: 20px;
+            }
+            .grid-container {
+                grid-template-columns: 1fr;
+                padding: 0 16px;
+            }
+            .modal-images {
+                grid-template-columns: 1fr;
+            }
+            .hero h1 {
+                font-size: 36px;
+            }
+        }
+    </style>
+</head>
+<body id="etusivu">
 
-            const x = Math.random() * Math.max(0, maxX);
-            const y = Math.random() * Math.max(0, maxY);
+    <!-- Yläpalkki -->
+    <header>
+        <div class="logo">
+            <a href="#etusivu">KUUTTI NISSINEN</a>
+        </div>
+        <nav>
+            <ul>
+                <li><a href="#etusivu">ETUSIVU</a></li>
+                <li><a href="#projektini">PROJEKTINI</a></li>
+                <li><a href="#mitateen">MITÄ TEEN</a></li>
+                <li><a href="#paaportfolio">PÄÄPORTFOLIO</a></li>
+            </ul>
+        </nav>
+    </header>
 
-            button.style.left = x + "px";
-            button.style.top = y + "px";
-            button.style.transform = "none";
+    <!-- Etusivu / Hero-osio -->
+    <section class="hero">
+        <h1>Tekemiäni projekteja</h1>
+        <p>Tänne jaan kuvia tekemistäni projekteista, esittelen niitä ja kerron niistä tarkemmin.</p>
+    </section>
 
-            moves++;
-        }, 350);
-    }
-}
+    <!-- Projektit / Kuvagridi -->
+    <div id="projektini" class="section-title">
+        <p>Tutustu töihini</p>
+    </div>
 
-button.addEventListener("click", () => {
-    if (!playing) return;
+    <div class="grid-container">
+        <div class="grid-item" onclick="openModal('Brändäysprojekti Alpha', 'Tämä projekti kattoi kokonaisvaltaisen visuaalisen ilmeen ja brändi-identiteetin luomisen uudelle yritykselle. Lopputuloksena syntyi moderni ja yhtenäinen ilme eri kanaviin.')">KUVA 1</div>
+        <div class="grid-item" onclick="openModal('Verkkosivuston suunnittelu', 'Suunnittelin ja koodasin responsiiviset verkkosivut, joissa keskityttiin erityisesti käyttäjäkokemukseen (UX) ja nopeaan latausaikaan.')">KUVA 2</div>
+        <div class="grid-item" onclick="openModal('Digitaalinen kuvitus', 'Sarja tilaustöinä tehtyjä digitaalisia kuvituksia, joissa hyödynnettiin rikkaita värejä ja tarkkaa yksityiskohtien hallintaa.')">KUVA 3</div>
+        <div class="grid-item" onclick="openModal('UI/UX Sovellusmuotoilu', 'Käyttöliittymäsuunnitelma mobiilisovellukselle. Työ piti sisällään rautalankamallit, interaktiiviset prototyypit ja lopullisen ulkoasun.')">KUVA 4</div>
+        <div class="grid-item" onclick="openModal('Valokuvausprojekti', 'Studio- ja miljöökuvausta, jossa korostuu luonnonvalo ja minimalistinen estetiikka. Kuvat on jälkikäsitelty yhtenäisen teeman mukaisesti.')">KUVA 5</div>
+        <div class="grid-item" onclick="openModal('Pakkaussuunnittelu', 'Ainutlaatuinen pakkausdesign tuotelanseeraukseen. Projekti yhdistää kestävän kehityksen materiaalit ja näyttävän visuaalisen toteutuksen.')">KUVA 6</div>
+        <div class="grid-item" onclick="openModal('Juliste- ja printtisuunnittelu', 'Sarja taidejulisteita ja painotuotteita näyttelyyn. Työssä kokeiltiin rohkeasti typografiaa ja geometrisia muotoja.')">KUVA 7</div>
+        <div class="grid-item" onclick="openModal('Luova konseptointi', 'Kokonaisvaltainen kampanjakonsepti sosiaaliseen mediaan ja digitaalisiin mainoskanaviin. Sisältää strategian ja visuaaliset sisällöt.')">KUVA 8</div>
+    </div>
 
-    if (safeMode) {
-        endGame(false);
-        return;
-    }
+    <!-- Mitä teen -osio -->
+    <section id="mitateen" class="what-i-do">
+        <h2>Mitä teen</h2>
+        <p>Suunnittelen ja toteutan erilaisia visuaalisia projekteja, verkkosivuja ja luovia sisältöjä. Työskentelen monipuolisesti eri tyylien parissa ja tavoitteenani on luoda aina toimivia, moderneja sekä siistejä kokonaisuuksia.</p>
+    </section>
 
-    score++;
-    updateScore();
+    <!-- Pääportfolio CTA -osio -->
+    <section id="paaportfolio" class="cta-section">
+        <h2>Haluatko nähdä laajemmin töitäni?</h2>
+        <a href="https://www.swofly.com" target="_blank" class="cta-btn">Tutustu pääportfoliooni</a>
+    </section>
 
-    sound(450 + Math.random() * 250, 0.06);
+    <!-- Footer -->
+    <footer>
+        <a href="#etusivu" class="back-to-top">Palaa ylös ↑</a>
+        <div>Kuutti Nissinen</div>
+    </footer>
 
-    // Small random movement
-    if (Math.random() < 0.08) {
-        const maxX = arena.clientWidth - button.offsetWidth;
-        const maxY = arena.clientHeight - button.offsetHeight;
+    <!-- Ponnahdusikkuna (Modal) -->
+    <div id="projectModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal()">&times;</span>
+            <h2 id="modalTitle" class="modal-title">Projektin nimi</h2>
+            <p id="modalDesc" class="modal-desc">Esittelyteksti tulee tähän...</p>
+            <div class="modal-subtitle">Muut kuvat projektista</div>
+            <div class="modal-images">
+                <div class="modal-img-box">Kuva 1</div>
+                <div class="modal-img-box">Kuva 2</div>
+                <div class="modal-img-box">Kuva 3</div>
+            </div>
+        </div>
+    </div>
 
-        button.style.left = Math.random() * maxX + "px";
-        button.style.top = Math.random() * maxY + "px";
-        button.style.transform = "none";
-    }
-});
+    <script>
+        function openModal(title, desc) {
+            document.getElementById('modalTitle').innerText = title;
+            document.getElementById('modalDesc').innerText = desc;
+            document.getElementById('projectModal').style.display = 'flex';
+            document.body.style.overflow = 'hidden'; // Estetään taustan skrollaus kun modal auki
+        }
 
-function endGame(won) {
-    if (!playing) return;
+        function closeModal() {
+            document.getElementById('projectModal').style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
 
-    playing = false;
-    clearAll();
-
-    button.disabled = true;
-
-    if (won) {
-        message.textContent = "🎉 TIME'S UP! Final score: " + score;
-        sound(750, 0.4);
-    } else {
-        message.textContent = "💥 GAME OVER! You pressed the forbidden button!";
-        sound(100, 0.8, "sawtooth");
-
-        score = 0;
-        updateScore();
-    }
-
-    if (score > best) {
-        best = score;
-        localStorage.setItem("impossibleBest", best);
-        bestDisplay.textContent = best;
-    }
-
-    saveHighScore(won ? score : 0);
-
-    button.textContent = "GAME OVER";
-    warning.style.display = "none";
-    button.classList.remove("safe");
-
-    renderHighScores();
-}
-
-function clearAll() {
-    clearInterval(timer);
-    clearInterval(chaosTimer);
-    clearInterval(moveTimer);
-    clearTimeout(safeTimer);
-}
-
-function saveHighScore(value) {
-    if (!value) return;
-
-    let scores = JSON.parse(
-        localStorage.getItem("impossibleScores") || "[]"
-    );
-
-    scores.push({
-        score: value,
-        date: new Date().toLocaleDateString()
-    });
-
-    scores.sort((a, b) => b.score - a.score);
-
-    scores = scores.slice(0, 5);
-
-    localStorage.setItem("impossibleScores", JSON.stringify(scores));
-}
-
-function renderHighScores() {
-    const scores = JSON.parse(
-        localStorage.getItem("impossibleScores") || "[]"
-    );
-
-    const list = document.getElementById("highscores");
-
-    list.innerHTML = "";
-
-    if (!scores.length) {
-        list.innerHTML = "<li>No records yet!</li>";
-        return;
-    }
-
-    scores.forEach(item => {
-        const li = document.createElement("li");
-        li.textContent = item.score + " points — " + item.date;
-        list.appendChild(li);
-    });
-}
-
-document.getElementById("start").addEventListener("click", startGame);
-document.getElementById("restart").addEventListener("click", startGame);
-
-renderHighScores();
-</script>
+        // Sulje ikkuna jos klikkaa ikkunan ulkopuolelta
+        window.onclick = function(event) {
+            let modal = document.getElementById('projectModal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+    </script>
 </body>
 </html>
