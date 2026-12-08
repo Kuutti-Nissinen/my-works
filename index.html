@@ -1,452 +1,1570 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fi">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Neon Drift — Tokyo Midnight</title>
-  <style>
-    :root { color-scheme: dark; --pink:#ff168d; --cyan:#3df5ff; }
-    * { box-sizing:border-box; }
-    html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#080711; color:#fff; font-family:system-ui, sans-serif; }
-    canvas { display:block; }
-    #hud { position:fixed; inset:0; pointer-events:none; padding:22px; }
-    .brand { font-size:12px; letter-spacing:.24em; color:var(--pink); text-transform:uppercase; text-shadow:0 0 16px #ff168d88; }
-    .brand small { display:block; margin-top:6px; color:#b8aec9; font-size:10px; letter-spacing:.14em; }
-    .stats { position:absolute; right:24px; top:20px; text-align:right; text-shadow:0 0 14px #000; }
-    .stats span { display:block; color:var(--cyan); font-size:10px; letter-spacing:.18em; }
-    .stats strong { font-size:28px; font-variant-numeric:tabular-nums; }
-    #message { color:var(--pink); font-size:11px; letter-spacing:.14em; min-height:1em; }
-    .help { position:absolute; left:22px; bottom:20px; color:#d5ccdf; font-size:11px; line-height:1.7; text-shadow:0 1px 8px #000; }
-    #start {
-      pointer-events:auto; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
-      border:1px solid #3df5ffbb; padding:14px 24px; background:#090914dd; color:var(--cyan);
-      font:inherit; letter-spacing:.19em; text-transform:uppercase; cursor:pointer;
-      box-shadow:0 0 30px #3df5ff22; transition:.2s;
-    }
-    #start:hover { box-shadow:0 0 36px #3df5ff66; background:#101725ee; }
-    #start.hidden { display:none; }
-    @media(max-width:550px) { #hud{padding:15px}.stats{right:15px;top:15px}.help{left:15px;bottom:14px;font-size:10px} }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>APEX DRIFT // 3D Pro Drift Simulator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,900;1,800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --bg-slate: #0e1116;
+            --panel-bg: rgba(16, 20, 26, 0.82);
+            --border-subtle: rgba(255, 255, 255, 0.12);
+            --accent-red: #e63946;
+            --accent-amber: #f4a261;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-slate);
+            font-family: 'Barlow Condensed', sans-serif;
+            color: var(--text-main);
+        }
+
+        #viewport {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Telemetria & HUD */
+        #hud {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            padding: 20px 26px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            z-index: 10;
+        }
+
+        .hud-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+        }
+
+        .telemetry-card {
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-subtle);
+            border-left: 3px solid var(--accent-red);
+            padding: 12px 18px;
+            border-radius: 4px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+        }
+
+        .telemetry-card.right {
+            border-left: 1px solid var(--border-subtle);
+            border-right: 3px solid var(--accent-amber);
+            text-align: right;
+        }
+
+        .t-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            letter-spacing: 1.8px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .t-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.9rem;
+            font-weight: 800;
+            line-height: 1.1;
+            color: #fff;
+        }
+
+        .t-sub {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* Keski-yläosan Drift-laskuri */
+        #drift-banner {
+            position: absolute;
+            top: 22px;
+            left: 50%;
+            transform: translateX(-50%) scale(0.95);
+            background: rgba(16, 20, 26, 0.88);
+            border: 1px solid rgba(244, 162, 97, 0.4);
+            border-bottom: 3px solid var(--accent-amber);
+            padding: 10px 26px;
+            border-radius: 4px;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.18s ease, transform 0.18s ease;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        #drift-banner.active {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+        }
+
+        .drift-pts {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: var(--accent-amber);
+        }
+
+        .drift-meta {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            letter-spacing: 1.5px;
+            color: #fff;
+        }
+
+        /* Oikean alakulman kierroslukumittari (Tachometer) */
+        .hud-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .tacho-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-subtle);
+            padding: 14px 20px;
+            border-radius: 4px;
+            min-width: 240px;
+            margin-left: auto;
+        }
+
+        .tacho-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 8px;
+        }
+
+        .speed-num {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2.3rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .gear-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.2rem;
+            font-weight: 800;
+            background: var(--accent-red);
+            color: #fff;
+            padding: 2px 10px;
+            border-radius: 3px;
+        }
+
+        .rpm-track {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+            display: flex;
+            gap: 2px;
+        }
+
+        #rpm-fill {
+            height: 100%;
+            width: 15%;
+            background: linear-gradient(90deg, #e2e8f0 0%, #f4a261 72%, #e63946 90%);
+            transition: width 0.05s linear;
+        }
+
+        .angle-meter {
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        .hud-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+            justify-content: flex-end;
+            pointer-events: auto;
+        }
+
+        .tool-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-main);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            padding: 6px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .tool-btn:hover {
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        /* Mobiili- ja kosketusohjaimet */
+        #touch-ui {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        .touch-cluster {
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .pedal-btn {
+            width: 62px;
+            height: 62px;
+            background: rgba(16, 20, 26, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 6px;
+            color: #fff;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(6px);
+        }
+
+        .pedal-btn:active, .pedal-btn.pressed {
+            background: rgba(255, 255, 255, 0.28);
+            border-color: #fff;
+            transform: scale(0.95);
+        }
+
+        .pedal-btn.ebrake {
+            border-color: rgba(230, 57, 70, 0.7);
+            color: var(--accent-red);
+            width: 74px;
+        }
+
+        .pedal-btn.ebrake:active, .pedal-btn.ebrake.pressed {
+            background: var(--accent-red);
+            color: #fff;
+        }
+
+        .pedal-btn.gas {
+            border-color: rgba(244, 162, 97, 0.7);
+            color: var(--accent-amber);
+            width: 74px;
+        }
+
+        .pedal-btn.gas:active, .pedal-btn.gas.pressed {
+            background: var(--accent-amber);
+            color: #0e1116;
+        }
+
+        @media (min-width: 960px) {
+            #touch-ui {
+                display: none;
+            }
+        }
+
+        @media (max-width: 959px) {
+            .tacho-panel {
+                display: none;
+            }
+        }
+
+        /* Valikkonäkymä (Aloitus) */
+        #menu-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(125deg, rgba(14, 17, 22, 0.92) 0%, rgba(14, 17, 22, 0.65) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 8vw;
+            z-index: 30;
+            transition: opacity 0.35s ease;
+        }
+
+        #menu-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .brand-tag {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            letter-spacing: 3px;
+            color: var(--accent-red);
+            margin-bottom: 8px;
+        }
+
+        .hero-title {
+            font-size: clamp(3rem, 7.5vw, 5.8rem);
+            font-weight: 900;
+            font-style: italic;
+            line-height: 0.92;
+            letter-spacing: -1px;
+            text-transform: uppercase;
+            margin-bottom: 18px;
+        }
+
+        .hero-desc {
+            max-width: 520px;
+            font-size: 1.2rem;
+            line-height: 1.45;
+            color: #cbd5e1;
+            margin-bottom: 28px;
+        }
+
+        .spec-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 34px;
+        }
+
+        .spec-chip {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-subtle);
+            padding: 10px 14px;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            color: #e2e8f0;
+        }
+
+        .spec-chip span {
+            color: var(--accent-amber);
+            font-weight: 700;
+        }
+
+        .drive-btn {
+            align-self: flex-start;
+            background: var(--accent-red);
+            color: #fff;
+            border: none;
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: 1.45rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            padding: 15px 46px;
+            border-radius: 4px;
+            cursor: pointer;
+            box-shadow: 0 12px 28px rgba(230, 57, 70, 0.4);
+            transition: transform 0.15s ease, background 0.15s ease;
+        }
+
+        .drive-btn:hover {
+            background: #f04754;
+            transform: translateY(-2px);
+        }
+    </style>
 </head>
 <body>
-  <div id="hud">
-    <div class="brand">Neon Drift <span style="color:var(--cyan)">/</span> Tokyo Midnight
-      <small>YÖLINJA · RAJATON MOOTTORITIE</small>
+
+<div id="viewport">
+    <!-- HUD -->
+    <div id="hud">
+        <div class="hud-top">
+            <div class="telemetry-card">
+                <div class="t-label">DRIFT-PISTEET YHTEENSÄ</div>
+                <div id="total-score" class="t-value">0</div>
+                <div class="t-sub">ENNÄTYS: <span id="best-score" style="color:#fff;">0</span></div>
+            </div>
+
+            <!-- Aktiivisen luisun laskuri -->
+            <div id="drift-banner">
+                <div id="live-drift-pts" class="drift-pts">+0</div>
+                <div class="drift-meta"><span id="live-angle">0°</span> KULMA // <span id="live-mult">1.0x</span> KERROIN</div>
+            </div>
+
+            <div class="telemetry-card right">
+                <div class="t-label">KIERROSAIKA</div>
+                <div id="lap-time" class="t-value" style="font-size: 1.55rem;">00:00.0</div>
+                <div class="t-sub">PARAS: <span id="best-lap" style="color:#fff;">--:--.-</span></div>
+                <div class="hud-actions">
+                    <button id="btn-reset-car" class="tool-btn">PALAUTA RATA [R]</button>
+                    <button id="btn-cam" class="tool-btn">KAMERA [C]</button>
+                    <button id="btn-audio" class="tool-btn">ÄÄNI: ON</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="hud-bottom">
+            <div class="tacho-panel">
+                <div class="tacho-header">
+                    <div>
+                        <span id="speed-kmh" class="speed-num">0</span>
+                        <span class="t-label">KM/H</span>
+                    </div>
+                    <div id="gear-display" class="gear-badge">1</div>
+                </div>
+                <div class="rpm-track">
+                    <div id="rpm-fill"></div>
+                </div>
+                <div class="angle-meter">
+                    <span>SLIP ANGLE</span>
+                    <span id="slip-readout" style="color:#fff;">0.0°</span>
+                </div>
+            </div>
+        </div>
     </div>
-    <div class="stats">
-      <span>VIBE POINTS</span><strong id="score">000000</strong>
-      <span id="message"></span>
-      <span id="speed" style="margin-top:7px">000 km/h</span>
+
+    <!-- Kosketusohjaimet mobiilille -->
+    <div id="touch-ui">
+        <div class="touch-cluster">
+            <button id="m-left" class="pedal-btn">◀</button>
+            <button id="m-right" class="pedal-btn">▶</button>
+        </div>
+        <div class="touch-cluster">
+            <button id="m-ebrake" class="pedal-btn ebrake">KÄSIJARRU</button>
+            <button id="m-brake" class="pedal-btn">JARRU</button>
+            <button id="m-gas" class="pedal-btn gas">KAASU</button>
+        </div>
     </div>
-    <div class="help">WASD / NUOLET — OHJAA<br>ALANUOLI / VÄLILYÖNTI — JARRUTA & DRIFTAA<br>R — ALOITA ALUSTA</div>
-    <button id="start">Aja</button>
-  </div>
 
-  <script type="module">
-    import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js";
+    <!-- Aloitusvalikko -->
+    <div id="menu-overlay">
+        <div class="brand-tag">CHASSIS DYNAMICS // RWD TURBO COUPE</div>
+        <h1 class="hero-title">APEX DRIFT 3D</h1>
+        <p class="hero-desc">
+            Aito sivuluisufysiikka suljetulla moottoriradalla. Käännä mutkaan, irrota perä käsijarrulla ja hallitse luistoa vastakäännöllä sekä kaasulla.
+        </p>
+        <div class="spec-row">
+            <div class="spec-chip"><span>W / ↑</span> KAASU</div>
+            <div class="spec-chip"><span>S / ↓</span> JARRU</div>
+            <div class="spec-chip"><span>A / D</span> OHJAUS</div>
+            <div class="spec-chip"><span>SPACE</span> KÄSIJARRU (INITIATE DRIFT)</div>
+            <div class="spec-chip"><span>R</span> PALAUTA AUTO</div>
+        </div>
+        <button id="start-btn" class="drive-btn">RADALLE</button>
+    </div>
+</div>
 
-    // ----- Renderer and world ------------------------------------------------
-    const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:"high-performance" });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.setSize(innerWidth, innerHeight);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    document.body.appendChild(renderer.domElement);
+<script>
+/**
+ * 1. PROSEDURAALINEN MOOTTORI- JA RENKAIDEN ULVONTAÄÄNI (Web Audio API)
+ */
+class DriftAudioSystem {
+    constructor() {
+        this.ctx = null;
+        this.ready = false;
+        this.muted = false;
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x100b20);
-    scene.fog = new THREE.FogExp2(0x160e25, 0.012);
+        this.engineOsc1 = null;
+        this.engineOsc2 = null;
+        this.engineFilter = null;
+        this.engineGain = null;
 
-    const camera = new THREE.PerspectiveCamera(63, innerWidth / innerHeight, 0.1, 700);
-    camera.position.set(0, 5.5, 11);
-
-    scene.add(new THREE.HemisphereLight(0x9d8acb, 0x15111f, 2.0));
-    const moon = new THREE.DirectionalLight(0xb9a4ff, 2.0);
-    moon.position.set(-12, 25, 5);
-    moon.castShadow = true;
-    moon.shadow.mapSize.set(1024, 1024);
-    scene.add(moon);
-
-    const pinkLight = new THREE.PointLight(0xff168d, 28, 24, 2);
-    const cyanLight = new THREE.PointLight(0x3df5ff, 22, 22, 2);
-    scene.add(pinkLight, cyanLight);
-
-    const roadMat = new THREE.MeshStandardMaterial({ color:0x24212d, roughness:.36, metalness:.35 });
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(22, 700), roadMat);
-    road.rotation.x = -Math.PI / 2;
-    road.position.set(0, -0.08, -280);
-    road.receiveShadow = true;
-    scene.add(road);
-
-    // Repeating lane markings and luminous roadside rails.
-    const laneMarks = [];
-    const markMat = new THREE.MeshBasicMaterial({ color:0x9b8cae, transparent:true, opacity:.48 });
-    for (let z = 8; z > -680; z -= 13) {
-      for (const x of [-3.2, 3.2]) {
-        const mark = new THREE.Mesh(new THREE.BoxGeometry(.09, .025, 5), markMat);
-        mark.position.set(x, .015, z);
-        scene.add(mark);
-        laneMarks.push(mark);
-      }
+        this.tireGain = null;
+        this.tireFilter = null;
     }
 
-    function makeRail(x, color) {
-      const rail = new THREE.Mesh(
-        new THREE.BoxGeometry(.12, .12, 700),
-        new THREE.MeshStandardMaterial({ color, emissive:color, emissiveIntensity:1.7 })
-      );
-      rail.position.set(x, .32, -280);
-      scene.add(rail);
-      const light = new THREE.PointLight(color, 12, 32, 2);
-      light.position.set(x, 1, 0);
-      scene.add(light);
-      return light;
-    }
-    const railLights = [makeRail(-8.1, 0x3df5ff), makeRail(8.1, 0xff168d)];
+    init() {
+        if (this.ready) return;
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+            const now = this.ctx.currentTime;
 
-    // ----- City skyline ------------------------------------------------------
-    const buildingMaterials = [0x171127,0x201333,0x15182c,0x24152c].map(color =>
-      new THREE.MeshStandardMaterial({ color, roughness:.9, metalness:.05 })
-    );
-    const buildings = [];
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < 48; i++) {
-        const w = 3 + Math.random()*7, h = 5 + Math.random()*24;
-        const mesh = new THREE.Mesh(
-          new THREE.BoxGeometry(w, h, 5 + Math.random()*10),
-          buildingMaterials[Math.floor(Math.random()*buildingMaterials.length)]
+            // --- 1. 6-sylinterinen rivimoottori ---
+            this.engineFilter = this.ctx.createBiquadFilter();
+            this.engineFilter.type = 'lowpass';
+            this.engineFilter.frequency.setValueAtTime(160, now);
+
+            this.engineGain = this.ctx.createGain();
+            this.engineGain.gain.setValueAtTime(0, now);
+
+            this.engineOsc1 = this.ctx.createOscillator();
+            this.engineOsc1.type = 'sawtooth';
+            this.engineOsc1.frequency.setValueAtTime(42, now);
+
+            this.engineOsc2 = this.ctx.createOscillator();
+            this.engineOsc2.type = 'triangle';
+            this.engineOsc2.frequency.setValueAtTime(63, now);
+
+            this.engineOsc1.connect(this.engineFilter);
+            this.engineOsc2.connect(this.engineFilter);
+            this.engineFilter.connect(this.engineGain);
+            this.engineGain.connect(this.ctx.destination);
+
+            this.engineOsc1.start(now);
+            this.engineOsc2.start(now);
+
+            // --- 2. Renkaiden ulvonta (suodatettu kohina + resonanssi) ---
+            const bufferSize = this.ctx.sampleRate * 2;
+            const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+
+            const noiseSource = this.ctx.createBufferSource();
+            noiseSource.buffer = noiseBuffer;
+            noiseSource.loop = true;
+
+            this.tireFilter = this.ctx.createBiquadFilter();
+            this.tireFilter.type = 'bandpass';
+            this.tireFilter.frequency.setValueAtTime(1350, now);
+            this.tireFilter.Q.setValueAtTime(9.5, now);
+
+            this.tireGain = this.ctx.createGain();
+            this.tireGain.gain.setValueAtTime(0, now);
+
+            noiseSource.connect(this.tireFilter);
+            this.tireFilter.connect(this.tireGain);
+            this.tireGain.connect(this.ctx.destination);
+            noiseSource.start(now);
+
+            this.ready = true;
+        } catch (e) {
+            console.warn('Audio ei käytettävissä:', e);
+        }
+    }
+
+    update(rpmRatio, throttle, slipIntensity, active) {
+        if (!this.ready || !this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+
+        const now = this.ctx.currentTime;
+        if (this.muted || !active) {
+            this.engineGain.gain.setTargetAtTime(0, now, 0.08);
+            this.tireGain.gain.setTargetAtTime(0, now, 0.08);
+            return;
+        }
+
+        // Moottorin taajuus kierrosluvun mukaan
+        const baseFreq = 36 + rpmRatio * 95;
+        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.04);
+        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 1.5, now, 0.04);
+
+        const cutoff = 140 + rpmRatio * 480 + (throttle ? 180 : 0);
+        this.engineFilter.frequency.setTargetAtTime(cutoff, now, 0.05);
+        this.engineGain.gain.setTargetAtTime(throttle ? 0.11 : 0.065, now, 0.06);
+
+        // Renkaiden ulvonta sivuluisun voimakkuuden mukaan
+        const screechVol = Math.min(0.11, Math.max(0, (slipIntensity - 0.22) * 0.16));
+        this.tireFilter.frequency.setTargetAtTime(1250 + slipIntensity * 420, now, 0.06);
+        this.tireGain.gain.setTargetAtTime(screechVol, now, 0.05);
+    }
+
+    playBankSound() {
+        if (this.muted || !this.ready || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(780, now + 0.12);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+    }
+
+    toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+    }
+}
+
+/**
+ * 2. RATA-ARKKITEHTUURI (Catmull-Rom Spline suljettu moottorirata)
+ */
+class RaceTrack {
+    constructor(scene) {
+        this.scene = scene;
+        this.trackWidth = 17.5;
+        this.samples = [];
+        this.sampleCount = 600;
+
+        // Huolellisesti suunniteltu tekninen drift-rata (neulansilmiä, S-mutkia ja pitkä liuku)
+        const controlPoints = [
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(0, 0, -95),
+            new THREE.Vector3(45, 0, -165),
+            new THREE.Vector3(125, 0, -165),
+            new THREE.Vector3(165, 0, -105),
+            new THREE.Vector3(115, 0, -55),
+            new THREE.Vector3(165, 0, 15),
+            new THREE.Vector3(135, 0, 95),
+            new THREE.Vector3(45, 0, 115),
+            new THREE.Vector3(-45, 0, 115),
+            new THREE.Vector3(-115, 0, 65),
+            new THREE.Vector3(-95, 0, -15),
+            new THREE.Vector3(-45, 0, 25),
+            new THREE.Vector3(-18, 0, 55)
+        ];
+
+        this.curve = new THREE.CatmullRomCurve3(controlPoints, true, 'catmullrom', 0.45);
+        this.buildTrackMesh();
+        this.buildEnvironmentProps();
+    }
+
+    createAsphaltTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+
+        // Tumma realistinen asfaltti
+        ctx.fillStyle = '#24272e';
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Kiviaineksen tekstuuri (rakeisuus)
+        for (let i = 0; i < 18000; i++) {
+            const x = Math.random() * 512;
+            const y = Math.random() * 512;
+            const shade = 28 + Math.floor(Math.random() * 24);
+            ctx.fillStyle = `rgb(${shade},${shade + 2},${shade + 5})`;
+            ctx.fillRect(x, y, 2, 2);
+        }
+
+        // Reunaviivat
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.fillRect(14, 0, 6, 512);
+        ctx.fillRect(492, 0, 6, 512);
+
+        // Keskikatkoviiva
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.fillRect(254, 40, 4, 180);
+        ctx.fillRect(254, 296, 4, 180);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.anisotropy = 8;
+        return tex;
+    }
+
+    buildTrackMesh() {
+        const positions = [];
+        const uvs = [];
+        const indices = [];
+
+        const kerbPositions = [];
+        const kerbColors = [];
+        const kerbIndices = [];
+
+        const halfW = this.trackWidth / 2;
+        const kerbW = 1.15;
+
+        for (let i = 0; i <= this.sampleCount; i++) {
+            const u = i / this.sampleCount;
+            const pt = this.curve.getPointAt(u);
+            const tangent = this.curve.getTangentAt(u).normalize();
+            const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+
+            if (i < this.sampleCount) {
+                this.samples.push({ pt: pt.clone(), tangent: tangent.clone(), normal: normal.clone(), u });
+            }
+
+            const leftEdge = pt.clone().addScaledVector(normal, -halfW);
+            const rightEdge = pt.clone().addScaledVector(normal, halfW);
+
+            positions.push(leftEdge.x, 0.02, leftEdge.z);
+            positions.push(rightEdge.x, 0.02, rightEdge.z);
+
+            uvs.push(0, u * 95);
+            uvs.push(1, u * 95);
+
+            // Punavalkoiset kanttarit (Kerbs) radan molemmille reunoille
+            const leftOuter = pt.clone().addScaledVector(normal, -(halfW + kerbW));
+            const rightOuter = pt.clone().addScaledVector(normal, halfW + kerbW);
+
+            kerbPositions.push(leftOuter.x, 0.035, leftOuter.z);
+            kerbPositions.push(leftEdge.x, 0.035, leftEdge.z);
+            kerbPositions.push(rightEdge.x, 0.035, rightEdge.z);
+            kerbPositions.push(rightOuter.x, 0.035, rightOuter.z);
+
+            const isRed = Math.floor(i / 4) % 2 === 0;
+            const r = isRed ? 0.88 : 0.92;
+            const g = isRed ? 0.20 : 0.92;
+            const b = isRed ? 0.24 : 0.94;
+
+            for (let k = 0; k < 4; k++) {
+                kerbColors.push(r, g, b);
+            }
+
+            if (i < this.sampleCount) {
+                const base = i * 2;
+                indices.push(base, base + 1, base + 2);
+                indices.push(base + 1, base + 3, base + 2);
+
+                const kBase = i * 4;
+                // Vasen kanttari
+                kerbIndices.push(kBase, kBase + 1, kBase + 4);
+                kerbIndices.push(kBase + 1, kBase + 5, kBase + 4);
+                // Oikea kanttari
+                kerbIndices.push(kBase + 2, kBase + 3, kBase + 6);
+                kerbIndices.push(kBase + 3, kBase + 7, kBase + 6);
+            }
+        }
+
+        // Asfalttiverkko
+        const roadGeo = new THREE.BufferGeometry();
+        roadGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        roadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        roadGeo.setIndex(indices);
+        roadGeo.computeVertexNormals();
+
+        const roadMat = new THREE.MeshStandardMaterial({
+            map: this.createAsphaltTexture(),
+            roughness: 0.78,
+            metalness: 0.08
+        });
+
+        const roadMesh = new THREE.Mesh(roadGeo, roadMat);
+        roadMesh.receiveShadow = true;
+        this.scene.add(roadMesh);
+
+        // Kanttariverkko
+        const kerbGeo = new THREE.BufferGeometry();
+        kerbGeo.setAttribute('position', new THREE.Float32BufferAttribute(kerbPositions, 3));
+        kerbGeo.setAttribute('color', new THREE.Float32BufferAttribute(kerbColors, 3));
+        kerbGeo.setIndex(kerbIndices);
+        kerbGeo.computeVertexNormals();
+
+        const kerbMat = new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            roughness: 0.65
+        });
+        const kerbMesh = new THREE.Mesh(kerbGeo, kerbMat);
+        kerbMesh.receiveShadow = true;
+        this.scene.add(kerbMesh);
+
+        // Lähtö- ja maaliviiva
+        const startSample = this.samples[0];
+        const finishGeo = new THREE.PlaneGeometry(this.trackWidth, 2.6);
+        const finishMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const finishLine = new THREE.Mesh(finishGeo, finishMat);
+        finishLine.rotation.x = -Math.PI / 2;
+        finishLine.rotation.z = Math.atan2(startSample.tangent.x, startSample.tangent.z);
+        finishLine.position.set(startSample.pt.x, 0.04, startSample.pt.z);
+        this.scene.add(finishLine);
+    }
+
+    buildEnvironmentProps() {
+        // Laaja luonnonläheinen maasto (nurmikko / sora)
+        const groundGeo = new THREE.PlaneGeometry(1400, 1400);
+        const groundMat = new THREE.MeshStandardMaterial({
+            color: 0x1e261f,
+            roughness: 0.95
+        });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        this.scene.add(ground);
+
+        // Turvakaiteet mutkien ulkoreunoille & valopylväät
+        const postGeo = new THREE.BoxGeometry(0.28, 0.85, 0.28);
+        const railGeo = new THREE.BoxGeometry(0.18, 0.32, 4.6);
+        const steelMat = new THREE.MeshStandardMaterial({
+            color: 0x94a3b8,
+            metalness: 0.65,
+            roughness: 0.35
+        });
+
+        const lightPoleGeo = new THREE.CylinderGeometry(0.14, 0.2, 9.5, 8);
+        const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5 });
+        const lampGeo = new THREE.BoxGeometry(1.4, 0.22, 0.45);
+        const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff3d6 });
+
+        const barrierOffset = this.trackWidth / 2 + 2.6;
+
+        for (let i = 0; i < this.sampleCount; i += 6) {
+            const s = this.samples[i];
+            const angle = Math.atan2(s.tangent.x, s.tangent.z);
+
+            [-1, 1].forEach(side => {
+                const pos = s.pt.clone().addScaledVector(s.normal, side * barrierOffset);
+
+                const post = new THREE.Mesh(postGeo, steelMat);
+                post.position.set(pos.x, 0.42, pos.z);
+                post.castShadow = true;
+                this.scene.add(post);
+
+                const rail = new THREE.Mesh(railGeo, steelMat);
+                rail.position.set(pos.x, 0.62, pos.z);
+                rail.rotation.y = angle;
+                this.scene.add(rail);
+            });
+
+            // Valopylväät tasaisin välein
+            if (i % 36 === 0) {
+                const lampPos = s.pt.clone().addScaledVector(s.normal, barrierOffset + 1.4);
+                const pole = new THREE.Mesh(lightPoleGeo, poleMat);
+                pole.position.set(lampPos.x, 4.75, lampPos.z);
+                pole.castShadow = true;
+                this.scene.add(pole);
+
+                const lamp = new THREE.Mesh(lampGeo, lampMat);
+                lamp.position.set(
+                    lampPos.x - s.normal.x * 0.6,
+                    9.4,
+                    lampPos.z - s.normal.z * 0.6
+                );
+                lamp.rotation.y = angle;
+                this.scene.add(lamp);
+            }
+        }
+
+        // Tuomaritorni lähtösuoran vieressä
+        const towerGroup = new THREE.Group();
+        const baseMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(7, 11, 14),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
         );
-        mesh.position.set(side*(13 + Math.random()*15), h/2 - .2, 15 - i*15);
-        scene.add(mesh);
-        buildings.push({ mesh, side, h, w });
-      }
-    }
+        baseMesh.position.y = 5.5;
+        baseMesh.castShadow = true;
+        towerGroup.add(baseMesh);
 
-    // Procedural emissive window strips, kept sparse for a calm night feel.
-    const windowMat = new THREE.MeshBasicMaterial({ color:0x8a3f9a });
-    for (const b of buildings) {
-      if (Math.random() < .4) continue;
-      const win = new THREE.Mesh(new THREE.BoxGeometry(.12, .45, .04), windowMat);
-      win.position.set(b.mesh.position.x - b.w*.18, b.h*.5, b.mesh.position.z + 2.54);
-      scene.add(win);
-    }
-
-    // ----- Car construction --------------------------------------------------
-    function makeCar(bodyColor, isPlayer = false) {
-      const group = new THREE.Group();
-      const paint = new THREE.MeshStandardMaterial({
-        color:bodyColor, roughness:.27, metalness:.68,
-        emissive:isPlayer ? 0x20051b : 0x08030c,
-        emissiveIntensity:.7
-      });
-      const dark = new THREE.MeshStandardMaterial({ color:0x10111b, roughness:.25, metalness:.25 });
-      const glass = new THREE.MeshStandardMaterial({
-        color:0x14202e, roughness:.12, metalness:.5,
-        emissive:0x06131d, emissiveIntensity:.6
-      });
-      const body = new THREE.Mesh(new THREE.BoxGeometry(1.75,.48,3.45), paint);
-      body.position.y=.55; body.castShadow=true; body.receiveShadow=true; group.add(body);
-
-      const hood = new THREE.Mesh(new THREE.BoxGeometry(1.62,.19,1.0), paint);
-      hood.position.set(0,.83,-1.08); group.add(hood);
-
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.28,.57,1.55), glass);
-      cabin.position.set(0,1.02,.15); cabin.castShadow=true; group.add(cabin);
-
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(1.13,.08,.9), dark);
-      roof.position.set(0,1.33,.22); group.add(roof);
-
-      // Rear light bars.
-      for (const x of [-.62,.62]) {
-        const lamp = new THREE.Mesh(
-          new THREE.BoxGeometry(.42,.12,.055),
-          new THREE.MeshBasicMaterial({ color:0xff174f })
+        const glassMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(7.2, 2.6, 13.6),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.9, roughness: 0.1 })
         );
-        lamp.position.set(x,.67,1.76); group.add(lamp);
-      }
+        glassMesh.position.y = 8.8;
+        towerGroup.add(glassMesh);
 
-      // Wheels with dark rubber and metallic hubs.
-      const wheels = [];
-      const wheelGeo = new THREE.CylinderGeometry(.34,.34,.22,16);
-      for (const x of [-.94,.94]) {
-        for (const z of [-1.08,1.08]) {
-          const wheel = new THREE.Mesh(wheelGeo, dark);
-          wheel.rotation.z = Math.PI/2;
-          wheel.position.set(x,.35,z);
-          wheel.castShadow=true;
-          group.add(wheel);
-          wheels.push(wheel);
+        const stripeMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(7.3, 0.5, 14.1),
+            new THREE.MeshBasicMaterial({ color: 0xe63946 })
+        );
+        stripeMesh.position.y = 6.8;
+        towerGroup.add(stripeMesh);
+
+        towerGroup.position.set(-16.5, 0, -18);
+        this.scene.add(towerGroup);
+    }
+
+    getClosestSample(pos) {
+        let minDistSq = Infinity;
+        let closest = this.samples[0];
+        for (let i = 0; i < this.samples.length; i++) {
+            const s = this.samples[i];
+            const dx = pos.x - s.pt.x;
+            const dz = pos.z - s.pt.z;
+            const dSq = dx * dx + dz * dz;
+            if (dSq < minDistSq) {
+                minDistSq = dSq;
+                closest = s;
+            }
         }
-      }
-
-      if (isPlayer) {
-        const glow = new THREE.PointLight(0xff168d, 14, 12, 2);
-        glow.position.set(0,.65,2.2);
-        group.add(glow);
-      }
-      group.userData.wheels = wheels;
-      return group;
+        return { sample: closest, distance: Math.sqrt(minDistSq) };
     }
+}
 
-    const playerCar = makeCar(0xb21a62, true);
-    playerCar.position.set(0,0,3);
-    scene.add(playerCar);
+/**
+ * 3. PÄÄPELIMOOTTORI: REALISTINEN RWD DRIFT -FYSIIKKA & 3D-RENDERÖINTI
+ */
+class ApexDriftGame {
+    constructor() {
+        this.container = document.getElementById('viewport');
+        this.audio = new DriftAudioSystem();
 
-    const trafficCars = [];
-    function createTraffic() {
-      const car = makeCar([0x28364b,0x304052,0x483048][Math.floor(Math.random()*3)]);
-      scene.add(car);
-      trafficCars.push({
-        mesh:car,
-        x:[-4.25,0,4.25][Math.floor(Math.random()*3)],
-        z:-150-Math.random()*390,
-        speed:12+Math.random()*9,
-        passed:false
-      });
-    }
-    for (let i=0;i<6;i++) createTraffic();
+        // HUD-viittaukset
+        this.totalScoreEl = document.getElementById('total-score');
+        this.bestScoreEl = document.getElementById('best-score');
+        this.driftBanner = document.getElementById('drift-banner');
+        this.liveDriftPtsEl = document.getElementById('live-drift-pts');
+        this.liveAngleEl = document.getElementById('live-angle');
+        this.liveMultEl = document.getElementById('live-mult');
+        this.lapTimeEl = document.getElementById('lap-time');
+        this.bestLapEl = document.getElementById('best-lap');
+        this.speedKmhEl = document.getElementById('speed-kmh');
+        this.gearDisplayEl = document.getElementById('gear-display');
+        this.rpmFillEl = document.getElementById('rpm-fill');
+        this.slipReadoutEl = document.getElementById('slip-readout');
+        this.menuOverlay = document.getElementById('menu-overlay');
 
-    // ----- Rain particles ----------------------------------------------------
-    const rainCount = 1600;
-    const rainPositions = new Float32Array(rainCount*3);
-    const rainSpeeds = new Float32Array(rainCount);
-    for(let i=0;i<rainCount;i++){
-      rainPositions[i*3]=(Math.random()-.5)*60;
-      rainPositions[i*3+1]=Math.random()*26;
-      rainPositions[i*3+2]=Math.random()*-100;
-      rainSpeeds[i]=15+Math.random()*25;
-    }
-    const rainGeo = new THREE.BufferGeometry();
-    rainGeo.setAttribute("position",new THREE.BufferAttribute(rainPositions,3));
-    const rain = new THREE.Points(rainGeo,new THREE.PointsMaterial({
-      color:0xa7c9ff,size:.075,transparent:true,opacity:.56,depthWrite:false
-    }));
-    scene.add(rain);
-
-    // ----- Input, physics, audio --------------------------------------------
-    const keys = new Set();
-    const state = { x:0, vx:0, speed:23, score:0, drift:0, started:false, shake:0 };
-    const scoreEl=document.querySelector("#score");
-    const speedEl=document.querySelector("#speed");
-    const messageEl=document.querySelector("#message");
-    const startButton=document.querySelector("#start");
-
-    let audio;
-    function startAudio() {
-      if (audio) { audio.resume?.(); return; }
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContext) return;
-      audio = new AudioContext();
-
-      const osc=audio.createOscillator();
-      const gain=audio.createGain();
-      const filter=audio.createBiquadFilter();
-      osc.type="sawtooth";
-      osc.frequency.value=58;
-      filter.type="lowpass";
-      filter.frequency.value=170;
-      gain.gain.value=.018;
-      osc.connect(filter).connect(gain).connect(audio.destination);
-      osc.start();
-
-      // Soft filtered rain noise.
-      const buffer=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate);
-      const data=buffer.getChannelData(0);
-      for(let i=0;i<data.length;i++) data[i]=Math.random()*2-1;
-      const noise=audio.createBufferSource();
-      noise.buffer=buffer; noise.loop=true;
-      const rainFilter=audio.createBiquadFilter();
-      rainFilter.type="lowpass"; rainFilter.frequency.value=600;
-      const rainGain=audio.createGain(); rainGain.gain.value=.035;
-      noise.connect(rainFilter).connect(rainGain).connect(audio.destination);
-      noise.start();
-      audio.engineOsc=osc;
-
-      // Music placeholder: add your own licensed synthwave track here.
-    }
-
-    function driftSwish() {
-      if(!audio) return;
-      const now=audio.currentTime;
-      const osc=audio.createOscillator(), gain=audio.createGain();
-      osc.type="sine";
-      osc.frequency.setValueAtTime(480,now);
-      osc.frequency.exponentialRampToValueAtTime(160,now+.25);
-      gain.gain.setValueAtTime(.0001,now);
-      gain.gain.exponentialRampToValueAtTime(.035,now+.035);
-      gain.gain.exponentialRampToValueAtTime(.0001,now+.28);
-      osc.connect(gain).connect(audio.destination);
-      osc.start(now); osc.stop(now+.3);
-    }
-
-    function begin() {
-      if(state.started) return;
-      state.started=true;
-      startButton.classList.add("hidden");
-      startAudio();
-    }
-
-    startButton.addEventListener("click",begin);
-    addEventListener("keydown",e=>{
-      if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"," "].includes(e.key)) e.preventDefault();
-      keys.add(e.key.toLowerCase());
-      if(e.key==="Enter") begin();
-      if(e.key.toLowerCase()==="r") reset();
-    });
-    addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
-    addEventListener("blur",()=>keys.clear());
-
-    function reset() {
-      state.x=0; state.vx=0; state.speed=23; state.score=0; state.drift=0;
-      state.started=false; state.shake=0;
-      playerCar.position.x=0;
-      startButton.classList.remove("hidden");
-      messageEl.textContent="";
-    }
-
-    function update(dt) {
-      if(!state.started) return;
-
-      const left=keys.has("arrowleft")||keys.has("a");
-      const right=keys.has("arrowright")||keys.has("d");
-      const brake=keys.has("arrowdown")||keys.has("s")||keys.has(" ");
-      const throttle=keys.has("arrowup")||keys.has("w");
-
-      const maxSpeed=throttle?48:36;
-      state.speed += ((brake?13:maxSpeed)-state.speed)*dt*(brake?1.7:.38);
-      state.speed=Math.max(9,Math.min(52,state.speed));
-
-      const steer=(right?1:0)-(left?1:0);
-      const targetV=steer*(brake?10:13);
-      state.vx += (targetV-state.vx)*Math.min(1,dt*(brake?2.8:3.8));
-      state.x += state.vx*dt*(.52+state.speed/55);
-
-      // Road-edge feedback and recovery.
-      if(Math.abs(state.x)>5.5) {
-        state.x=Math.max(-5.5,Math.min(5.5,state.x));
-        state.vx *= -.48;
-        state.speed *= .88;
-        state.shake=.18;
-        messageEl.textContent="KAIDEOSUMA";
-      }
-
-      const drifting=brake && Math.abs(steer)>0;
-      const wasDrifting=state.drift>.45;
-      state.drift += ((drifting?1:0)-state.drift)*Math.min(1,dt*4);
-      if(drifting) {
-        state.score+=dt*(24+Math.abs(state.vx)*3);
-        state.shake=Math.max(state.shake,.025);
-        messageEl.textContent="DRIFT";
-        if(!wasDrifting) driftSwish();
-      } else if(messageEl.textContent==="DRIFT") {
-        messageEl.textContent="";
-      }
-
-      playerCar.position.x += (state.x-playerCar.position.x)*Math.min(1,dt*7);
-      playerCar.rotation.y = -state.vx*.025;
-      playerCar.rotation.z = -state.vx*.006;
-      for(const wheel of playerCar.userData.wheels) wheel.rotation.x += state.speed*dt*1.8;
-
-      // Recycle lane markings for endless forward motion.
-      for(const mark of laneMarks) {
-        mark.position.z += state.speed*dt;
-        if(mark.position.z>12) mark.position.z-=676;
-      }
-
-      // City slides by with gentle parallax.
-      for(const b of buildings) {
-        b.mesh.position.z += state.speed*dt*.82;
-        if(b.mesh.position.z>25) b.mesh.position.z-=720;
-      }
-
-      // Traffic moves toward the player; collision and near-miss scoring.
-      for(const car of trafficCars) {
-        car.z += (state.speed-car.speed)*dt;
-        car.mesh.position.z=car.z;
-        car.mesh.position.x=car.x;
-        car.mesh.rotation.y=.015*Math.sin(performance.now()*.0005+car.x);
-
-        if(!car.passed && car.z>0 && car.z<7 && Math.abs(car.x-state.x)<1.75) {
-          car.passed=true;
-          state.speed=Math.max(10,state.speed*.55);
-          state.score=Math.max(0,state.score-250);
-          state.shake=.32;
-          messageEl.textContent="KOLARI";
-        } else if(!car.passed && car.z>7 && Math.abs(car.x-state.x)<2.4) {
-          car.passed=true;
-          state.score+=120;
-          messageEl.textContent="LÄHELTÄ PITI +120";
+        // Tallennetut ennätykset
+        this.bestScore = parseInt(localStorage.getItem('apexDriftBestScore') || '0', 10);
+        this.bestLapTime = parseFloat(localStorage.getItem('apexDriftBestLap') || '0');
+        this.bestScoreEl.textContent = this.bestScore.toLocaleString('fi-FI');
+        if (this.bestLapTime > 0) {
+            this.bestLapEl.textContent = this.formatTime(this.bestLapTime);
         }
 
-        if(car.z>18) {
-          car.z=-390-Math.random()*260;
-          car.x=[-4.25,0,4.25][Math.floor(Math.random()*3)];
-          car.speed=12+Math.random()*9;
-          car.passed=false;
-        }
-      }
+        // Pelitila
+        this.isPlaying = false;
+        this.cameraMode = 'CHASE'; // CHASE | HOOD
+        this.totalScore = 0;
+        this.currentDriftScore = 0;
+        this.driftMultiplier = 1.0;
+        this.driftComboTimer = 0;
 
-      // Rain falls and streams slightly backward relative to the car.
-      const positions=rainGeo.attributes.position.array;
-      for(let i=0;i<rainCount;i++) {
-        let j=i*3;
-        positions[j] -= dt*4;
-        positions[j+1] -= rainSpeeds[i]*dt;
-        positions[j+2] += state.speed*dt*.7;
-        if(positions[j+1]<0) {
-          positions[j+1]=25+Math.random()*8;
-          positions[j]=state.x+(Math.random()-.5)*60;
-          positions[j+2]=-80-Math.random()*40;
-        }
-        if(positions[j+2]>18) positions[j+2]=-100-Math.random()*20;
-      }
-      rainGeo.attributes.position.needsUpdate=true;
+        // Kierrosaika
+        this.lapTime = 0;
+        this.passedHalfway = false;
 
-      for(const light of railLights) {
-        light.position.z=(performance.now()*.012)%45-20;
-      }
+        // Auton fysiikkatila (2D-taso X, Z + kulmanopeus)
+        this.car = {
+            pos: new THREE.Vector3(0, 0, -4),
+            vel: new THREE.Vector3(0, 0, 0),
+            heading: 0, // 0 = -Z suuntaan
+            angularVel: 0,
+            steerAngle: 0,
+            wheelSpin: 0
+        };
 
-      if(audio?.engineOsc) {
-        audio.engineOsc.frequency.setTargetAtTime(45+state.speed*2.1,audio.currentTime,.12);
-      }
+        // Ohjaussyötteet
+        this.keys = {
+            gas: false,
+            brake: false,
+            left: false,
+            right: false,
+            ebrake: false
+        };
 
-      state.score+=dt*state.speed*.12;
-      scoreEl.textContent=String(Math.floor(state.score)).padStart(6,"0");
-      speedEl.textContent=`${Math.round(state.speed*3.6)} km/h`;
-      state.shake*=Math.pow(.025,dt);
+        // Renkaiden savupartikkelit & asfalttijäljet
+        this.smokePool = [];
+        this.smokeIdx = 0;
+        this.skidMarks = [];
+        this.skidIdx = 0;
+        this.skidTimer = 0;
+
+        this.lastTime = 0;
+
+        this.initScene();
+        this.track = new RaceTrack(this.scene);
+        this.buildDriftCar();
+        this.initEffectsPools();
+        this.bindEvents();
+
+        window.onload = () => {
+            requestAnimationFrame((t) => this.loop(t));
+        };
     }
 
-    const clock=new THREE.Clock();
-    function animate() {
-      requestAnimationFrame(animate);
-      const dt=Math.min(clock.getDelta(),.04);
-      update(dt);
+    initScene() {
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x161b24);
+        this.scene.fog = new THREE.FogExp2(0x161b24, 0.0042);
 
-      // Smooth follow camera with a subtle bend-like drift.
-      const targetX=state.x*.48;
-      camera.position.x+=(targetX-camera.position.x)*Math.min(1,dt*2.2);
-      camera.position.y+=(5.4-camera.position.y)*Math.min(1,dt*2);
-      camera.lookAt(state.x*.2,.7,-13);
+        this.camera = new THREE.PerspectiveCamera(
+            58,
+            window.innerWidth / window.innerHeight,
+            0.2,
+            450
+        );
 
-      if(state.shake>.002) {
-        camera.position.x+=(Math.random()-.5)*state.shake;
-        camera.position.y+=(Math.random()-.5)*state.shake;
-      }
-      pinkLight.position.set(state.x,2,6);
-      cyanLight.position.set(-state.x,3,-10);
-      renderer.render(scene,camera);
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.15;
+
+        this.container.insertBefore(this.renderer.domElement, this.container.firstChild);
+
+        // Realistinen iltahämärän / kultaisen tunnin kilparatavalaistus
+        const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.85);
+        this.scene.add(hemiLight);
+
+        const sunLight = new THREE.DirectionalLight(0xffedd5, 1.35);
+        sunLight.position.set(90, 130, 60);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 2048;
+        sunLight.shadow.mapSize.height = 2048;
+        sunLight.shadow.camera.near = 10;
+        sunLight.shadow.camera.far = 420;
+        const d = 190;
+        sunLight.shadow.camera.left = -d;
+        sunLight.shadow.camera.right = d;
+        sunLight.shadow.camera.top = d;
+        sunLight.shadow.camera.bottom = -d;
+        this.scene.add(sunLight);
     }
-    animate();
 
-    addEventListener("resize",()=>{
-      camera.aspect=innerWidth/innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-      renderer.setSize(innerWidth,innerHeight);
-    });
-  </script>
+    buildDriftCar() {
+        this.carRoot = new THREE.Group();
+        // Kori kallistuu jousituksen mukana erikseen renkaista
+        this.chassisGroup = new THREE.Group();
+        this.carRoot.add(this.chassisGroup);
+
+        const paintMat = new THREE.MeshStandardMaterial({
+            color: 0xd90429, // Kilpapunainen
+            metalness: 0.65,
+            roughness: 0.22
+        });
+
+        const carbonMat = new THREE.MeshStandardMaterial({
+            color: 0x14171d,
+            metalness: 0.4,
+            roughness: 0.55
+        });
+
+        const glassMat = new THREE.MeshStandardMaterial({
+            color: 0x090d16,
+            metalness: 0.95,
+            roughness: 0.08
+        });
+
+        // Pääkori
+        const mainBody = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.54, 4.35), paintMat);
+        mainBody.position.y = 0.52;
+        mainBody.castShadow = true;
+        this.chassisGroup.add(mainBody);
+
+        // Etusplitteri & helmalevikkeet (hiilikuitu)
+        const splitter = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.1, 4.5), carbonMat);
+        splitter.position.y = 0.26;
+        this.chassisGroup.add(splitter);
+
+        // Konepellin ilmanottoaukko
+        const hoodVent = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.06, 1.1), carbonMat);
+        hoodVent.position.set(0, 0.81, -1.05);
+        this.chassisGroup.add(hoodVent);
+
+        // Ohjaamo / katto
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.46, 2.05), glassMat);
+        cabin.position.set(0, 0.98, 0.15);
+        cabin.castShadow = true;
+        this.chassisGroup.add(cabin);
+
+        const roofPanel = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.06, 1.45), paintMat);
+        roofPanel.position.set(0, 1.22, 0.2);
+        this.chassisGroup.add(roofPanel);
+
+        // GT-takasiipi (hiilikuitu)
+        const wingBlade = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.07, 0.36), carbonMat);
+        wingBlade.position.set(0, 1.16, 1.98);
+        wingBlade.castShadow = true;
+        this.chassisGroup.add(wingBlade);
+
+        [-0.65, 0.65].forEach(x => {
+            const strut = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.38, 0.22), carbonMat);
+            strut.position.set(x, 0.96, 1.96);
+            this.chassisGroup.add(strut);
+        });
+
+        // Ajovalot ja jarruvalot
+        const headMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+        this.brakeLightMat = new THREE.MeshBasicMaterial({ color: 0x7f1d1d });
+
+        [-0.68, 0.68].forEach(x => {
+            const hl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.08), headMat);
+            hl.position.set(x, 0.58, -2.18);
+            this.chassisGroup.add(hl);
+
+            const bl = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.14, 0.08), this.brakeLightMat);
+            bl.position.set(x, 0.62, 2.18);
+            this.chassisGroup.add(bl);
+        });
+
+        // 4 Pyörää + vanteet (etupyörät kääntyvät ohjauksen mukaan!)
+        this.wheelMeshes = [];
+        this.frontWheelPivots = [];
+
+        const tireGeo = new THREE.CylinderGeometry(0.37, 0.37, 0.31, 20);
+        tireGeo.rotateZ(Math.PI / 2);
+        const tireMat = new THREE.MeshStandardMaterial({ color: 0x111317, roughness: 0.85 });
+
+        const rimGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.32, 12);
+        rimGeo.rotateZ(Math.PI / 2);
+        const rimMat = new THREE.MeshStandardMaterial({ color: 0xd4a373, metalness: 0.85, roughness: 0.2 });
+
+        const wheelOffsets = [
+            { x: -0.94, z: -1.32, front: true },
+            { x: 0.94, z: -1.32, front: true },
+            { x: -0.96, z: 1.32, front: false },
+            { x: 0.96, z: 1.32, front: false }
+        ];
+
+        wheelOffsets.forEach(w => {
+            const pivot = new THREE.Group();
+            pivot.position.set(w.x, 0.37, w.z);
+
+            const wheelGroup = new THREE.Group();
+            const tire = new THREE.Mesh(tireGeo, tireMat);
+            tire.castShadow = true;
+            const rim = new THREE.Mesh(rimGeo, rimMat);
+            wheelGroup.add(tire);
+            wheelGroup.add(rim);
+
+            pivot.add(wheelGroup);
+            this.carRoot.add(pivot);
+
+            this.wheelMeshes.push(wheelGroup);
+            if (w.front) this.frontWheelPivots.push(pivot);
+        });
+
+        this.scene.add(this.carRoot);
+    }
+
+    initEffectsPools() {
+        // 1. Renkaiden savupartikkelit
+        const smokeGeo = new THREE.DodecahedronGeometry(0.45, 0);
+        for (let i = 0; i < 140; i++) {
+            const mat = new THREE.MeshBasicMaterial({
+                color: 0xe2e8f0,
+                transparent: true,
+                opacity: 0
+            });
+            const mesh = new THREE.Mesh(smokeGeo, mat);
+            mesh.visible = false;
+            this.scene.add(mesh);
+            this.smokePool.push({
+                mesh,
+                vel: new THREE.Vector3(),
+                life: 0,
+                maxLife: 1
+            });
+        }
+
+        // 2. Asfalttiin piirtyvät kumijäljet (Skid marks)
+        const skidGeo = new THREE.PlaneGeometry(0.32, 0.95);
+        skidGeo.rotateX(-Math.PI / 2);
+        const skidMat = new THREE.MeshBasicMaterial({
+            color: 0x0b0c0e,
+            transparent: true,
+            opacity: 0.55,
+            depthWrite: false
+        });
+
+        for (let i = 0; i < 360; i++) {
+            const mark = new THREE.Mesh(skidGeo, skidMat);
+            mark.visible = false;
+            this.scene.add(mark);
+            this.skidMarks.push(mark);
+        }
+    }
+
+    emitTireSmoke(worldPos, carVel) {
+        const p = this.smokePool[this.smokeIdx];
+        this.smokeIdx = (this.smokeIdx + 1) % this.smokePool.length;
+
+        p.mesh.visible = true;
+        p.mesh.position.copy(worldPos);
+        p.mesh.position.y = 0.25;
+        p.mesh.scale.setScalar(0.6 + Math.random() * 0.4);
+        p.mesh.material.opacity = 0.34;
+
+        p.vel.set(
+            carVel.x * 0.15 + (Math.random() - 0.5) * 2.2,
+            0.9 + Math.random() * 1.1,
+            carVel.z * 0.15 + (Math.random() - 0.5) * 2.2
+        );
+        p.maxLife = 0.75 + Math.random() * 0.45;
+        p.life = p.maxLife;
+    }
+
+    placeSkidMark(worldPos, heading) {
+        const mark = this.skidMarks[this.skidIdx];
+        this.skidIdx = (this.skidIdx + 1) % this.skidMarks.length;
+
+        mark.visible = true;
+        mark.position.set(worldPos.x, 0.032, worldPos.z);
+        mark.rotation.y = heading;
+    }
+
+    bindEvents() {
+        window.addEventListener('resize', () => {
+            this.camera.aspect = window.innerWidth / window.innerHeight;
+            this.camera.updateProjectionMatrix();
+            this.renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'ArrowUp' || e.code === 'KeyW') this.keys.gas = true;
+            if (e.code === 'ArrowDown' || e.code === 'KeyS') this.keys.brake = true;
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.keys.left = true;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') this.keys.right = true;
+            if (e.code === 'Space') this.keys.ebrake = true;
+            if (e.code === 'KeyR' && this.isPlaying) this.resetCarToTrack();
+            if (e.code === 'KeyC') this.toggleCamera();
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowUp' || e.code === 'KeyW') this.keys.gas = false;
+            if (e.code === 'ArrowDown' || e.code === 'KeyS') this.keys.brake = false;
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.keys.left = false;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') this.keys.right = false;
+            if (e.code === 'Space') this.keys.ebrake = false;
+        });
+
+        // Mobiiliohjaimet
+        const bindTouch = (id, prop) => {
+            const el = document.getElementById(id);
+            const down = (e) => {
+                e.preventDefault();
+                this.keys[prop] = true;
+                el.classList.add('pressed');
+            };
+            const up = (e) => {
+                e.preventDefault();
+                this.keys[prop] = false;
+                el.classList.remove('pressed');
+            };
+            el.addEventListener('pointerdown', down);
+            el.addEventListener('pointerup', up);
+            el.addEventListener('pointerleave', up);
+        };
+
+        bindTouch('m-left', 'left');
+        bindTouch('m-right', 'right');
+        bindTouch('m-gas', 'gas');
+        bindTouch('m-brake', 'brake');
+        bindTouch('m-ebrake', 'ebrake');
+
+        // UI-painikkeet
+        document.getElementById('start-btn').addEventListener('click', () => {
+            this.audio.init();
+            this.isPlaying = true;
+            this.menuOverlay.classList.add('hidden');
+        });
+
+        document.getElementById('btn-reset-car').addEventListener('click', () => this.resetCarToTrack());
+        document.getElementById('btn-cam').addEventListener('click', () => this.toggleCamera());
+
+        const audioBtn = document.getElementById('btn-audio');
+        audioBtn.addEventListener('click', () => {
+            this.audio.init();
+            const muted = this.audio.toggleMute();
+            audioBtn.textContent = muted ? 'ÄÄNI: OFF' : 'ÄÄNI: ON';
+        });
+    }
+
+    toggleCamera() {
+        this.cameraMode = this.cameraMode === 'CHASE' ? 'HOOD' : 'CHASE';
+    }
+
+    resetCarToTrack() {
+        const { sample } = this.track.getClosestSample(this.car.pos);
+        this.car.pos.set(sample.pt.x, 0, sample.pt.z);
+        this.car.vel.set(0, 0, 0);
+        this.car.angularVel = 0;
+        this.car.heading = Math.atan2(-sample.tangent.x, -sample.tangent.z);
+        this.currentDriftScore = 0;
+        this.driftMultiplier = 1.0;
+    }
+
+    formatTime(sec) {
+        const mins = Math.floor(sec / 60);
+        const secs = Math.floor(sec % 60);
+        const tenths = Math.floor((sec * 10) % 10);
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+    }
+
+    updatePhysics(dt) {
+        if (!this.isPlaying) return;
+
+        // 1. Eteenpäin- ja sivuvektorit auton rungon suunnan mukaan
+        const forward = new THREE.Vector3(-Math.sin(this.car.heading), 0, -Math.cos(this.car.heading));
+        const right = new THREE.Vector3(Math.cos(this.car.heading), 0, -Math.sin(this.car.heading));
+
+        // Puretaan nopeus pituus- ja sivusuuntaisiin komponentteihin
+        let forwardSpeed = this.car.vel.dot(forward);
+        let lateralSpeed = this.car.vel.dot(right);
+        const totalSpeed = this.car.vel.length();
+
+        // 2. Ohjauskulman pehmeä kääntyminen
+        const steerInput = (this.keys.left ? 1 : 0) - (this.keys.right ? 1 : 0);
+        const maxSteer = 0.62; // ~35 astetta
+        const steerSpeed = steerInput !== 0 ? 4.8 : 6.2;
+        this.car.steerAngle += (steerInput * maxSteer - this.car.steerAngle) * Math.min(1, dt * steerSpeed);
+
+        // 3. Moottorin voima & jarrutus
+        const maxForwardSpeed = 48.0; // ~173 km/h radalla
+        if (this.keys.gas) {
+            // Takaveto: voimakas vääntö työntää perää irti mutkissa
+            const accel = 33.0 * (1 - Math.max(0, forwardSpeed) / (maxForwardSpeed * 1.15));
+            forwardSpeed += accel * dt;
+        }
+
+        if (this.keys.brake) {
+            if (forwardSpeed > 1.0) {
+                forwardSpeed -= 44.0 * dt;
+            } else {
+                forwardSpeed -= 16.0 * dt; // Peruutus
+            }
+        }
+
+        // Jarruvalojen kirkastaminen
+        this.brakeLightMat.color.setHex((this.keys.brake || this.keys.ebrake) ? 0xff2a3c : 0x6b141a);
+
+        // 4. Sivupito (Lateral Grip) — DRIFT-FYSIIKAN YDIN
+        // Käsijarru tai voimakas kaasu kaarroksessa pudottaa sivupitoa hallitusti
+        let lateralGrip = 7.4;
+        if (this.keys.ebrake) {
+            lateralGrip = 1.65; // Perä irtoaa välittömästi
+            forwardSpeed *= Math.pow(0.94, dt * 60);
+        } else if (this.keys.gas && Math.abs(lateralSpeed) > 2.5) {
+            // Kaasulla ylläpidettävä power-slide
+            lateralGrip = 2.65;
+        }
+
+        // Vaimennetaan sivuttaisliukua pidon mukaan
+        lateralSpeed *= Math.exp(-lateralGrip * dt);
+
+        // Ilmanvastus ja vierintävastus
+        forwardSpeed *= Math.exp(-0.22 * dt);
+
+        // 5. Kääntyminen & Perän heitto (Yaw Dynamics)
+        const speedFactor = Math.min(1.0, totalSpeed / 7.5);
+        const reverseSign = forwardSpeed >= -0.2 ? 1 : -1;
+        let targetAngularVel = this.car.steerAngle * 2.85 * speedFactor * reverseSign;
+
+        // Käsijarru + ohjaus antaa lisäimpulssin auton kääntymiseen mutkaan
+        if (this.keys.ebrake && totalSpeed > 6) {
+            targetAngularVel += steerInput * 1.65;
+        }
+
+        this.car.angularVel += (targetAngularVel - this.car.angularVel) * Math.min(1, dt * 9.5);
+        this.car.heading += this.car.angularVel * dt;
+
+        // Kootaan uusi nopeusvektori yhdistämällä pituus- ja sivunopeus
+        const newForward = new THREE.Vector3(-Math.sin(this.car.heading), 0, -Math.cos(this.car.heading));
+        const newRight = new THREE.Vector3(Math.cos(this.car.heading), 0, -Math.sin(this.car.heading));
+
+        this.car.vel.copy(newForward).multiplyScalar(forwardSpeed).addScaledVector(newRight, lateralSpeed);
+        this.car.pos.addScaledVector(this.car.vel, dt);
+
+        // 6. Radan reunan ja turvakaiteiden törmäystarkistus
+        const { sample, distance } = this.track.getClosestSample(this.car.pos);
+        const maxAllowedDist = this.track.trackWidth / 2 + 1.55;
+
+        if (distance > maxAllowedDist) {
+            // Työnnetään auto takaisin kaiteen sisäpuolelle pehmeällä kimmokkeella
+            const toCenter = sample.pt.clone().sub(this.car.pos).setY(0).normalize();
+            this.car.pos.addScaledVector(toCenter, distance - maxAllowedDist);
+
+            // Hidastetaan kaiteeseen osuttaessa ja nollataan keskeneräinen drift-sarja
+            this.car.vel.multiplyScalar(0.62);
+            if (this.currentDriftScore > 0) {
+                this.currentDriftScore = 0;
+                this.driftMultiplier = 1.0;
+            }
+        }
+
+        // 7. Lasketaan Slip Angle (luistokulma asteina) ja Drift-pisteet
+        let slipAngleDeg = 0;
+        let slipIntensity = 0;
+        if (totalSpeed > 5.0) {
+            const velDir = this.car.vel.clone().normalize();
+            const dot = THREE.MathUtils.clamp(newForward.dot(velDir), -1, 1);
+            slipAngleDeg = THREE.MathUtils.radToDeg(Math.acos(dot));
+            if (forwardSpeed < 0) slipAngleDeg = 0;
+            slipIntensity = Math.min(1.0, Math.abs(lateralSpeed) / 14.0);
+        }
+
+        const isDrifting = slipAngleDeg > 13 && slipAngleDeg < 82 && totalSpeed > 9.5 && distance <= this.track.trackWidth / 2 + 0.8;
+
+        if (isDrifting) {
+            this.driftComboTimer = 1.35; // Armonaika suunnanvaihdolle (transition)
+            this.driftMultiplier = Math.min(5.0, this.driftMultiplier + dt * 0.45);
+            const ptsEarned = (slipAngleDeg * 2.2 + totalSpeed * 1.8) * this.driftMultiplier * dt;
+            this.currentDriftScore += ptsEarned;
+
+            this.driftBanner.classList.add('active');
+            this.liveDriftPtsEl.textContent = `+${Math.round(this.currentDriftScore).toLocaleString('fi-FI')}`;
+            this.liveAngleEl.textContent = `${Math.round(slipAngleDeg)}°`;
+            this.liveMultEl.textContent = `${this.driftMultiplier.toFixed(1)}x`;
+        } else if (this.currentDriftScore > 0) {
+            this.driftComboTimer -= dt;
+            if (this.driftComboTimer <= 0) {
+                // Tallennetaan drift-pisteet kokonaispottiin!
+                const banked = Math.round(this.currentDriftScore);
+                this.totalScore += banked;
+                this.currentDriftScore = 0;
+                this.driftMultiplier = 1.0;
+                this.driftBanner.classList.remove('active');
+                this.audio.playBankSound();
+
+                if (this.totalScore > this.bestScore) {
+                    this.bestScore = this.totalScore;
+                    localStorage.setItem('apexDriftBestScore', this.bestScore.toString());
+                    this.bestScoreEl.textContent = this.bestScore.toLocaleString('fi-FI');
+                }
+            }
+        }
+
+        // 8. Renkaiden savu ja asfalttijäljet luiston aikana
+        const isSmoking = (slipIntensity > 0.24 && totalSpeed > 7) || (this.keys.ebrake && totalSpeed > 6);
+        if (isSmoking) {
+            this.skidTimer += dt;
+            const rearLeftLocal = new THREE.Vector3(-0.96, 0, 1.32).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.car.heading).add(this.car.pos);
+            const rearRightLocal = new THREE.Vector3(0.96, 0, 1.32).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.car.heading).add(this.car.pos);
+
+            this.emitTireSmoke(rearLeftLocal, this.car.vel);
+            this.emitTireSmoke(rearRightLocal, this.car.vel);
+
+            if (this.skidTimer >= 0.025) {
+                this.skidTimer = 0;
+                this.placeSkidMark(rearLeftLocal, this.car.heading);
+                this.placeSkidMark(rearRightLocal, this.car.heading);
+            }
+        }
+
+        // 9. Päivitetään 3D-auton malli, jousituksen kallistus ja renkaiden pyöriminen
+        this.carRoot.position.copy(this.car.pos);
+        this.carRoot.rotation.y = this.car.heading;
+
+        // Kori kallistuu ulkokurviin (body roll) ja nyökkää kiihdytyksessä (pitch)
+        const targetRoll = THREE.MathUtils.clamp(-lateralSpeed * 0.0085, -0.09, 0.09);
+        const targetPitch = this.keys.gas ? -0.022 : this.keys.brake ? 0.028 : 0;
+        this.chassisGroup.rotation.z += (targetRoll - this.chassisGroup.rotation.z) * Math.min(1, dt * 10);
+        this.chassisGroup.rotation.x += (targetPitch - this.chassisGroup.rotation.x) * Math.min(1, dt * 10);
+
+        this.frontWheelPivots.forEach(p => {
+            p.rotation.y = this.car.steerAngle;
+        });
+
+        const wheelSpinRate = (this.keys.gas && isSmoking ? forwardSpeed * 1.45 : forwardSpeed) / 0.37;
+        this.wheelMeshes.forEach(w => {
+            w.rotation.x -= wheelSpinRate * dt;
+        });
+
+        // 10. Kierrosajan seuranta
+        this.lapTime += dt;
+        if (sample.u > 0.45 && sample.u < 0.6) {
+            this.passedHalfway = true;
+        }
+        if (this.passedHalfway && sample.u < 0.04) {
+            if (this.bestLapTime === 0 || this.lapTime < this.bestLapTime) {
+                this.bestLapTime = this.lapTime;
+                localStorage.setItem('apexDriftBestLap', this.bestLapTime.toString());
+                this.bestLapEl.textContent = this.formatTime(this.bestLapTime);
+            }
+            this.lapTime = 0;
+            this.passedHalfway = false;
+        }
+
+        // 11. Telemetria-HUD & Moottoriäänet
+        const kmh = Math.round(totalSpeed * 3.6);
+        const gear = Math.min(5, Math.max(1, Math.floor(kmh / 34) + 1));
+        const gearMin = (gear - 1) * 34;
+        const rpmRatio = THREE.MathUtils.clamp((kmh - gearMin) / 38 + (isSmoking ? 0.18 : 0.12), 0.14, 0.98);
+
+        this.totalScoreEl.textContent = this.totalScore.toLocaleString('fi-FI');
+        this.lapTimeEl.textContent = this.formatTime(this.lapTime);
+        this.speedKmhEl.textContent = kmh;
+        this.gearDisplayEl.textContent = forwardSpeed < -0.5 ? 'R' : gear;
+        this.rpmFillEl.style.width = `${Math.round(rpmRatio * 100)}%`;
+        this.slipReadoutEl.textContent = `${slipAngleDeg.toFixed(1)}°`;
+
+        this.audio.update(rpmRatio, this.keys.gas, isSmoking ? Math.max(0.45, slipIntensity) : 0, true);
+    }
+
+    updateParticles(dt) {
+        for (let i = 0; i < this.smokePool.length; i++) {
+            const p = this.smokePool[i];
+            if (!p.mesh.visible) continue;
+
+            p.life -= dt;
+            if (p.life <= 0) {
+                p.mesh.visible = false;
+                continue;
+            }
+
+            p.mesh.position.addScaledVector(p.vel, dt);
+            const progress = 1 - p.life / p.maxLife;
+            p.mesh.scale.setScalar(0.65 + progress * 1.9);
+            p.mesh.material.opacity = (1 - progress) * 0.32;
+        }
+    }
+
+    updateCamera(dt) {
+        if (!this.isPlaying) {
+            // Valikossa kamera kiertää tyylikkäästi lähtösuoralla seisovaa autoa
+            const t = performance.now() * 0.00035;
+            this.camera.position.set(
+                this.car.pos.x + Math.sin(t) * 6.5,
+                2.5,
+                this.car.pos.z + Math.cos(t) * 6.5
+            );
+            this.camera.lookAt(this.car.pos.x, 0.9, this.car.pos.z);
+            return;
+        }
+
+        const forward = new THREE.Vector3(-Math.sin(this.car.heading), 0, -Math.cos(this.car.heading));
+
+        if (this.cameraMode === 'HOOD') {
+            const hoodPos = this.car.pos.clone().addScaledVector(forward, 0.25);
+            hoodPos.y = 1.38;
+            this.camera.position.copy(hoodPos);
+
+            const lookTarget = this.car.pos.clone().addScaledVector(forward, 25);
+            lookTarget.y = 1.05;
+            this.camera.lookAt(lookTarget);
+        } else {
+            // Dynaaminen drift-kamera: seuraa sekä auton suuntaa että liikevektoria, jotta mutka näkyy aina!
+            const velDir = this.car.vel.length() > 4
+                ? this.car.vel.clone().normalize()
+                : forward;
+
+            const blendDir = forward.clone().lerp(velDir, 0.42).normalize();
+            const desiredPos = this.car.pos.clone()
+                .addScaledVector(blendDir, -6.4)
+                .add(new THREE.Vector3(0, 2.75, 0));
+
+            this.camera.position.lerp(desiredPos, Math.min(1, dt * 8.5));
+
+            const lookTarget = this.car.pos.clone()
+                .addScaledVector(blendDir, 8.5)
+                .add(new THREE.Vector3(0, 0.95, 0));
+            this.camera.lookAt(lookTarget);
+        }
+    }
+
+    loop(timestamp) {
+        if (!this.lastTime) this.lastTime = timestamp;
+        const dt = Math.min((timestamp - this.lastTime) / 1000, 0.05);
+        this.lastTime = timestamp;
+
+        this.updatePhysics(dt);
+        this.updateParticles(dt);
+        this.updateCamera(dt);
+
+        this.renderer.render(this.scene, this.camera);
+        requestAnimationFrame((t) => this.loop(t));
+    }
+}
+
+// Käynnistetään simulaattori
+new ApexDriftGame();
+</script>
 </body>
 </html>
