@@ -1,441 +1,344 @@
-<!DOCTYPE html>
-<html lang="fi">
+<!doctype html>
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kuutti Nissinen – Portfolio</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --bg-color: #fcecd0;
-            --text-color: #111111;
-            --accent-color: #1a1a7c;
-            --card-bg: #ffffff;
-            --border-color: #111111;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            scroll-behavior: smooth;
-        }
-
-        body {
-            background-color: var(--bg-color);
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            color: var(--text-color);
-            line-height: 1.5;
-        }
-
-        /* Moderni yläpalkki */
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 24px 48px;
-            border-bottom: 2px solid var(--border-color);
-            background-color: var(--bg-color);
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            backdrop-filter: blur(8px);
-        }
-
-        .logo a {
-            font-size: 18px;
-            font-weight: 700;
-            letter-spacing: 1.5px;
-            text-decoration: none;
-            color: var(--text-color);
-        }
-
-        nav ul {
-            display: flex;
-            list-style: none;
-            gap: 32px;
-        }
-
-        nav a {
-            text-decoration: none;
-            color: var(--text-color);
-            font-size: 13px;
-            font-weight: 600;
-            letter-spacing: 1.2px;
-            position: relative;
-            padding-bottom: 4px;
-            transition: opacity 0.2s;
-        }
-
-        nav a::after {
-            content: '';
-            position: absolute;
-            width: 0;
-            height: 2px;
-            bottom: 0;
-            left: 0;
-            background-color: var(--text-color);
-            transition: width 0.3s ease;
-        }
-
-        nav a:hover::after {
-            width: 100%;
-        }
-
-        /* Hero-osio */
-        .hero {
-            text-align: center;
-            padding: 80px 20px 40px 20px;
-            max-width: 800px;
-            margin: 0 auto;
-        }
-
-        .hero h1 {
-            font-size: 48px;
-            margin-bottom: 16px;
-            font-weight: 700;
-            letter-spacing: -0.5px;
-        }
-
-        .hero p {
-            font-size: 17px;
-            color: #4f4f4f;
-            max-width: 580px;
-            margin: 0 auto;
-        }
-
-        .section-title {
-            text-align: center;
-            margin: 50px 0 24px 0;
-            font-size: 15px;
-            font-weight: 600;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-            color: #555;
-        }
-
-        /* Projektiruudukko */
-        .grid-container {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 24px;
-            max-width: 1200px;
-            margin: 0 auto 80px auto;
-            padding: 0 32px;
-        }
-
-        .grid-item {
-            aspect-ratio: 1 / 1;
-            border: 2px solid var(--border-color);
-            background-color: var(--card-bg);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            cursor: pointer;
-            font-weight: 700;
-            font-size: 16px;
-            letter-spacing: 1px;
-            border-radius: 8px;
-            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
-        }
-
-        .grid-item:hover {
-            transform: translateY(-6px);
-            box-shadow: 0 12px 24px rgba(0,0,0,0.08);
-            border-color: var(--accent-color);
-            color: var(--accent-color);
-        }
-
-        /* Mitä teen -osio */
-        .what-i-do {
-            max-width: 700px;
-            margin: 100px auto;
-            padding: 0 24px;
-            text-align: center;
-        }
-
-        .what-i-do h2 {
-            font-size: 36px;
-            margin-bottom: 20px;
-            font-weight: 700;
-        }
-
-        .what-i-do p {
-            font-size: 16px;
-            color: #4f4f4f;
-            line-height: 1.7;
-        }
-
-        /* Pääportfolio CTA -osio */
-        .cta-section {
-            background-color: #f4e2c2;
-            text-align: center;
-            padding: 100px 24px;
-            border-top: 2px solid var(--border-color);
-            border-bottom: 2px solid var(--border-color);
-        }
-
-        .cta-section h2 {
-            font-size: 32px;
-            margin-bottom: 24px;
-            font-weight: 700;
-        }
-
-        .cta-btn {
-            display: inline-block;
-            background-color: var(--text-color);
-            color: #fff;
-            padding: 16px 36px;
-            text-decoration: none;
-            font-weight: 600;
-            font-size: 15px;
-            border-radius: 6px;
-            transition: all 0.2s ease;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-        }
-
-        .cta-btn:hover {
-            background-color: #333;
-            transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(0,0,0,0.15);
-        }
-
-        /* Footer */
-        footer {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 40px 48px;
-            font-weight: 600;
-            font-size: 14px;
-        }
-
-        .back-to-top {
-            text-decoration: none;
-            color: var(--text-color);
-            cursor: pointer;
-            transition: opacity 0.2s;
-        }
-
-        .back-to-top:hover {
-            opacity: 0.6;
-        }
-
-        /* Moderni ponnahdusikkuna (Modal) */
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0, 0, 0, 0.5);
-            backdrop-filter: blur(4px);
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-            padding: 20px;
-        }
-
-        .modal-content {
-            background-color: #fff;
-            padding: 40px;
-            max-width: 680px;
-            width: 100%;
-            border-radius: 12px;
-            position: relative;
-            text-align: left;
-            max-height: 90vh;
-            overflow-y: auto;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
-            animation: modalFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        @keyframes modalFadeIn {
-            from { opacity: 0; transform: translateY(16px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .close-modal {
-            position: absolute;
-            top: 24px;
-            right: 28px;
-            font-size: 28px;
-            cursor: pointer;
-            font-weight: 400;
-            color: #777;
-            transition: color 0.2s;
-        }
-
-        .close-modal:hover {
-            color: var(--text-color);
-        }
-
-        .modal-title {
-            font-size: 28px;
-            margin-bottom: 12px;
-            font-weight: 700;
-        }
-
-        .modal-desc {
-            font-size: 16px;
-            color: #555;
-            margin-bottom: 30px;
-            line-height: 1.6;
-        }
-
-        .modal-subtitle {
-            font-size: 13px;
-            font-weight: 700;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-            color: #777;
-            margin-bottom: 12px;
-        }
-
-        .modal-images {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 12px;
-        }
-
-        .modal-img-box {
-            aspect-ratio: 4 / 3;
-            background-color: #f0f0f0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            border-radius: 6px;
-            font-size: 13px;
-            font-weight: 600;
-            color: #666;
-            border: 1px solid #e0e0e0;
-        }
-
-        /* Responsiivisuus */
-        @media (max-width: 900px) {
-            .grid-container {
-                grid-template-columns: repeat(2, 1fr);
-            }
-        }
-
-        @media (max-width: 600px) {
-            header {
-                padding: 16px 20px;
-                flex-direction: column;
-                gap: 16px;
-            }
-            nav ul {
-                gap: 20px;
-            }
-            .grid-container {
-                grid-template-columns: 1fr;
-                padding: 0 16px;
-            }
-            .modal-images {
-                grid-template-columns: 1fr;
-            }
-            .hero h1 {
-                font-size: 36px;
-            }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Cosmic Drift</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #0a0a12; }
+  body { font-family: "Courier New", monospace; color: #e9faff; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  .stat { position: absolute; top: 22px; text-shadow: 0 0 12px #00f3ff; letter-spacing: 2px; font-size: 12px; }
+  #scoreBox { left: 24px; }
+  #multiBox { right: 24px; text-align: right; color: #ff72bd; text-shadow: 0 0 12px #ff007f; }
+  .value { display: block; margin-top: 5px; font-size: 24px; font-weight: bold; }
+  #hint { position: absolute; bottom: 22px; width: 100%; text-align: center; font-size: 11px; color: #8e9aa9; letter-spacing: 1px; }
+  #overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #080811b8; text-align: center; }
+  #overlay.show { display: flex; }
+  .panel { padding: 34px 42px; border: 1px solid #ff007f; background: #0a0a12ed; box-shadow: 0 0 35px #ff007f35; }
+  h1 { margin: 0 0 8px; color: #ff4aa3; font-size: clamp(28px, 7vw, 48px); letter-spacing: 5px; text-shadow: 0 0 20px #ff007f; }
+  .summary { margin: 12px 0 24px; color: #b8dce1; line-height: 1.8; }
+  button { pointer-events: auto; border: 1px solid #00f3ff; padding: 12px 24px; background: transparent; color: #00f3ff; font: bold 13px "Courier New", monospace; letter-spacing: 2px; cursor: pointer; box-shadow: 0 0 16px #00f3ff35; }
+  button:hover { background: #00f3ff19; }
+</style>
 </head>
-<body id="etusivu">
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div class="stat" id="scoreBox">SCORE<span class="value" id="score">0000</span></div>
+  <div class="stat" id="multiBox">MULTIPLIER<span class="value" id="multiplier">x1</span></div>
+  <div id="hint">MOUSE / TOUCH TO STEER &nbsp;·&nbsp; ARROW KEYS TO MOVE</div>
+</div>
+<div id="overlay">
+  <div class="panel">
+    <h1>GAME OVER</h1>
+    <div class="summary" id="summary"></div>
+    <button id="restart">RESTART</button>
+  </div>
+</div>
+<script>
+(() => {
+  "use strict";
 
-    <!-- Yläpalkki -->
-    <header>
-        <div class="logo">
-            <a href="#etusivu">KUUTTI NISSINEN</a>
-        </div>
-        <nav>
-            <ul>
-                <li><a href="#etusivu">ETUSIVU</a></li>
-                <li><a href="#projektini">PROJEKTINI</a></li>
-                <li><a href="#mitateen">MITÄ TEEN</a></li>
-                <li><a href="#paaportfolio">PÄÄPORTFOLIO</a></li>
-            </ul>
-        </nav>
-    </header>
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d", { alpha: false });
+  const scoreEl = document.getElementById("score");
+  const multiEl = document.getElementById("multiplier");
+  const overlay = document.getElementById("overlay");
+  const summary = document.getElementById("summary");
 
-    <!-- Etusivu / Hero-osio -->
-    <section class="hero">
-        <h1>Tekemiäni projekteja</h1>
-        <p>Tänne jaan kuvia tekemistäni projekteista, esittelen niitä ja kerron niistä tarkemmin.</p>
-    </section>
+  let w = 0, h = 0, dpr = 1, last = 0, running = true, score = 0;
+  let debris = [], asteroids = [], particles = [], trail = [];
+  let spawnDebris = 0, spawnAsteroid = 0, shake = 0, gridOffset = 0;
+  let keys = Object.create(null), pointer = null, audio = null;
+  let highScore = Number(localStorage.getItem("cosmicDriftHigh") || 0);
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const player = { x: 0, y: 0, vx: 0, vy: 0, angle: -Math.PI / 2, r: 11 };
 
-    <!-- Projektit / Kuvagridi -->
-    <div id="projektini" class="section-title">
-        <p>Tutustu töihini</p>
-    </div>
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth; h = window.innerHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!player.x) { player.x = w / 2; player.y = h / 2; }
+    player.x = Math.min(w - 20, Math.max(20, player.x));
+    player.y = Math.min(h - 20, Math.max(20, player.y));
+  }
+  window.addEventListener("resize", resize);
+  resize();
 
-    <div class="grid-container">
-        <div class="grid-item" onclick="openModal('Brändäysprojekti Alpha', 'Tämä projekti kattoi kokonaisvaltaisen visuaalisen ilmeen ja brändi-identiteetin luomisen uudelle yritykselle. Lopputuloksena syntyi moderni ja yhtenäinen ilme eri kanaviin.')">KUVA 1</div>
-        <div class="grid-item" onclick="openModal('Verkkosivuston suunnittelu', 'Suunnittelin ja koodasin responsiiviset verkkosivut, joissa keskityttiin erityisesti käyttäjäkokemukseen (UX) ja nopeaan latausaikaan.')">KUVA 2</div>
-        <div class="grid-item" onclick="openModal('Digitaalinen kuvitus', 'Sarja tilaustöinä tehtyjä digitaalisia kuvituksia, joissa hyödynnettiin rikkaita värejä ja tarkkaa yksityiskohtien hallintaa.')">KUVA 3</div>
-        <div class="grid-item" onclick="openModal('UI/UX Sovellusmuotoilu', 'Käyttöliittymäsuunnitelma mobiilisovellukselle. Työ piti sisällään rautalankamallit, interaktiiviset prototyypit ja lopullisen ulkoasun.')">KUVA 4</div>
-        <div class="grid-item" onclick="openModal('Valokuvausprojekti', 'Studio- ja miljöökuvausta, jossa korostuu luonnonvalo ja minimalistinen estetiikka. Kuvat on jälkikäsitelty yhtenäisen teeman mukaisesti.')">KUVA 5</div>
-        <div class="grid-item" onclick="openModal('Pakkaussuunnittelu', 'Ainutlaatuinen pakkausdesign tuotelanseeraukseen. Projekti yhdistää kestävän kehityksen materiaalit ja näyttävän visuaalisen toteutuksen.')">KUVA 6</div>
-        <div class="grid-item" onclick="openModal('Juliste- ja printtisuunnittelu', 'Sarja taidejulisteita ja painotuotteita näyttelyyn. Työssä kokeiltiin rohkeasti typografiaa ja geometrisia muotoja.')">KUVA 7</div>
-        <div class="grid-item" onclick="openModal('Luova konseptointi', 'Kokonaisvaltainen kampanjakonsepti sosiaaliseen mediaan ja digitaalisiin mainoskanaviin. Sisältää strategian ja visuaaliset sisällöt.')">KUVA 8</div>
-    </div>
+  function startAudio() {
+    if (audio) {
+      if (audio.ctx.state === "suspended") audio.ctx.resume();
+      return;
+    }
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    const ac = new AudioContext();
+    const master = ac.createGain();
+    master.gain.value = 0.075;
+    master.connect(ac.destination);
 
-    <!-- Mitä teen -osio -->
-    <section id="mitateen" class="what-i-do">
-        <h2>Mitä teen</h2>
-        <p>Suunnittelen ja toteutan erilaisia visuaalisia projekteja, verkkosivuja ja luovia sisältöjä. Työskentelen monipuolisesti eri tyylien parissa ja tavoitteenani on luoda aina toimivia, moderneja sekä siistejä kokonaisuuksia.</p>
-    </section>
+    const drone = ac.createOscillator();
+    const droneGain = ac.createGain();
+    drone.type = "sawtooth";
+    drone.frequency.value = 55;
+    droneGain.gain.value = 0.17;
+    drone.connect(droneGain).connect(master);
+    drone.start();
 
-    <!-- Pääportfolio CTA -osio -->
-    <section id="paaportfolio" class="cta-section">
-        <h2>Haluatko nähdä laajemmin töitäni?</h2>
-        <a href="https://www.swofly.com" target="_blank" class="cta-btn">Tutustu pääportfoliooni</a>
-    </section>
+    const tone = ac.createOscillator();
+    const toneGain = ac.createGain();
+    tone.type = "triangle";
+    tone.frequency.value = 110;
+    toneGain.gain.value = 0.06;
+    tone.connect(toneGain).connect(master);
+    tone.start();
 
-    <!-- Footer -->
-    <footer>
-        <a href="#etusivu" class="back-to-top">Palaa ylös ↑</a>
-        <div>Kuutti Nissinen</div>
-    </footer>
+    const lfo = ac.createOscillator(), lfoGain = ac.createGain();
+    lfo.frequency.value = 0.12;
+    lfoGain.gain.value = 13;
+    lfo.connect(lfoGain).connect(tone.frequency);
+    lfo.start();
 
-    <!-- Ponnahdusikkuna (Modal) -->
-    <div id="projectModal" class="modal">
-        <div class="modal-content">
-            <span class="close-modal" onclick="closeModal()">&times;</span>
-            <h2 id="modalTitle" class="modal-title">Projektin nimi</h2>
-            <p id="modalDesc" class="modal-desc">Esittelyteksti tulee tähän...</p>
-            <div class="modal-subtitle">Muut kuvat projektista</div>
-            <div class="modal-images">
-                <div class="modal-img-box">Kuva 1</div>
-                <div class="modal-img-box">Kuva 2</div>
-                <div class="modal-img-box">Kuva 3</div>
-            </div>
-        </div>
-    </div>
+    audio = { ctx: ac, master };
+  }
 
-    <script>
-        function openModal(title, desc) {
-            document.getElementById('modalTitle').innerText = title;
-            document.getElementById('modalDesc').innerText = desc;
-            document.getElementById('projectModal').style.display = 'flex';
-            document.body.style.overflow = 'hidden'; // Estetään taustan skrollaus kun modal auki
-        }
+  function chirp(freq, duration, type = "sine", volume = 0.18) {
+    if (!audio) return;
+    const ac = audio.ctx, osc = ac.createOscillator(), gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ac.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(50, freq * 0.55), ac.currentTime + duration);
+    gain.gain.setValueAtTime(volume, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + duration);
+    osc.connect(gain).connect(audio.master);
+    osc.start(); osc.stop(ac.currentTime + duration);
+  }
+  function explosionSound() {
+    if (!audio) return;
+    const ac = audio.ctx, osc = ac.createOscillator(), gain = ac.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(115, ac.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(32, ac.currentTime + 0.55);
+    gain.gain.setValueAtTime(0.35, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.58);
+    osc.connect(gain).connect(audio.master);
+    osc.start(); osc.stop(ac.currentTime + 0.6);
+  }
 
-        function closeModal() {
-            document.getElementById('projectModal').style.display = 'none';
-            document.body.style.overflow = 'auto';
-        }
+  function addDebris() {
+    debris.push({ x: rand(24, w - 24), y: rand(24, h - 24), r: 5, phase: rand(0, 6.28) });
+  }
+  function addAsteroid() {
+    const side = Math.floor(Math.random() * 4), pad = 25;
+    let x, y;
+    if (side === 0) { x = rand(0, w); y = -pad; }
+    else if (side === 1) { x = w + pad; y = rand(0, h); }
+    else if (side === 2) { x = rand(0, w); y = h + pad; }
+    else { x = -pad; y = rand(0, h); }
+    const a = Math.atan2(player.y - y, player.x - x) + rand(-0.55, 0.55);
+    const speed = rand(28, 52) * (1 + Math.floor(score / 10) * 0.045);
+    asteroids.push({ x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, r: rand(12, 20), rot: rand(0, 6), spin: rand(-1.2, 1.2) });
+  }
+  function burst(x, y, color, amount = 16) {
+    for (let i = 0; i < amount; i++) {
+      const a = rand(0, Math.PI * 2), speed = rand(35, 155);
+      particles.push({ x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: rand(0.3, 0.75), max: 0.75, size: rand(1, 3), color });
+    }
+  }
 
-        // Sulje ikkuna jos klikkaa ikkunan ulkopuolelta
-        window.onclick = function(event) {
-            let modal = document.getElementById('projectModal');
-            if (event.target == modal) {
-                closeModal();
-            }
-        }
-    </script>
+  function endGame() {
+    if (!running) return;
+    running = false;
+    explosionSound();
+    shake = 16;
+    burst(player.x, player.y, "#ff007f", 34);
+    highScore = Math.max(highScore, score);
+    localStorage.setItem("cosmicDriftHigh", String(highScore));
+    summary.innerHTML = `SCORE &nbsp; ${score}<br>BEST &nbsp; ${highScore}`;
+    overlay.classList.add("show");
+  }
+
+  function reset() {
+    score = 0; running = true;
+    player.x = w / 2; player.y = h / 2; player.vx = player.vy = 0;
+    debris = []; asteroids = []; particles = []; trail = [];
+    spawnDebris = 0; spawnAsteroid = 1.8; shake = 0;
+    for (let i = 0; i < 5; i++) addDebris();
+    scoreEl.textContent = "0000";
+    multiEl.textContent = "x1";
+    overlay.classList.remove("show");
+    startAudio();
+  }
+  document.getElementById("restart").addEventListener("click", reset);
+
+  window.addEventListener("keydown", e => {
+    if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key)) e.preventDefault();
+    keys[e.key] = true;
+    startAudio();
+    if (!running && e.key === "Enter") reset();
+  });
+  window.addEventListener("keyup", e => { keys[e.key] = false; });
+  canvas.addEventListener("pointermove", e => { pointer = { x: e.clientX, y: e.clientY }; });
+  canvas.addEventListener("pointerdown", e => {
+    pointer = { x: e.clientX, y: e.clientY };
+    startAudio();
+  });
+
+  function update(dt) {
+    gridOffset = (gridOffset + dt * (14 + score * 0.15)) % 40;
+    if (!running) {
+      for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+      particles = particles.filter(p => p.life > 0);
+      shake *= 0.9;
+      return;
+    }
+
+    let ix = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0);
+    let iy = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0);
+    if (pointer) {
+      const dx = pointer.x - player.x, dy = pointer.y - player.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 8) { ix += dx / dist; iy += dy / dist; }
+    }
+    let il = Math.hypot(ix, iy);
+    if (il > 1) { ix /= il; iy /= il; }
+    const accel = 270, drag = Math.pow(0.90, dt * 60);
+    player.vx = (player.vx + ix * accel * dt) * drag;
+    player.vy = (player.vy + iy * accel * dt) * drag;
+    const maxSpeed = 190 + Math.floor(score / 10) * 8;
+    const speed = Math.hypot(player.vx, player.vy);
+    if (speed > maxSpeed) { player.vx *= maxSpeed / speed; player.vy *= maxSpeed / speed; }
+    player.x += player.vx * dt; player.y += player.vy * dt;
+
+    if (player.x < 8) { player.x = 8; player.vx *= -0.45; }
+    if (player.x > w - 8) { player.x = w - 8; player.vx *= -0.45; }
+    if (player.y < 8) { player.y = 8; player.vy *= -0.45; }
+    if (player.y > h - 8) { player.y = h - 8; player.vy *= -0.45; }
+
+    if (speed > 12) player.angle = Math.atan2(player.vy, player.vx);
+    trail.push({ x: player.x, y: player.y, life: 0.42 });
+    if (trail.length > 35) trail.shift();
+    for (const t of trail) t.life -= dt;
+    trail = trail.filter(t => t.life > 0);
+
+    const mult = 1 + Math.floor(score / 10);
+    const radius = 42 + (mult - 1) * 13;
+    spawnDebris -= dt;
+    if (spawnDebris <= 0 && debris.length < 7) { addDebris(); spawnDebris = rand(0.45, 0.95); }
+    spawnAsteroid -= dt;
+    if (spawnAsteroid <= 0) {
+      addAsteroid();
+      spawnAsteroid = Math.max(0.8, rand(2.3, 3.5) - Math.floor(score / 10) * 0.12);
+    }
+
+    for (const d of debris) {
+      d.phase += dt * 3;
+      const dx = player.x - d.x, dy = player.y - d.y, dist = Math.hypot(dx, dy);
+      if (dist < radius && dist > 0.1) {
+        const pull = (1 - dist / radius) * 95;
+        d.x += dx / dist * pull * dt; d.y += dy / dist * pull * dt;
+      }
+    }
+    for (let i = debris.length - 1; i >= 0; i--) {
+      const d = debris[i];
+      if (Math.hypot(player.x - d.x, player.y - d.y) < player.r + d.r + 2) {
+        debris.splice(i, 1);
+        score++;
+        scoreEl.textContent = String(score).padStart(4, "0");
+        multiEl.textContent = "x" + (1 + Math.floor(score / 10));
+        burst(d.x, d.y, "#00f3ff", 18);
+        chirp(650 + Math.min(score, 30) * 18, 0.22, "sine", 0.22);
+      }
+    }
+
+    for (const a of asteroids) {
+      a.x += a.vx * dt; a.y += a.vy * dt; a.rot += a.spin * dt;
+      if (Math.hypot(player.x - a.x, player.y - a.y) < player.r + a.r * 0.78) { endGame(); break; }
+    }
+    asteroids = asteroids.filter(a => a.x > -80 && a.x < w + 80 && a.y > -80 && a.y < h + 80);
+    for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.985; p.vy *= 0.985; p.life -= dt; }
+    particles = particles.filter(p => p.life > 0);
+    shake *= Math.pow(0.03, dt);
+  }
+
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#0a0a12"; ctx.fillRect(0, 0, w, h);
+    const offset = gridOffset % 40;
+    ctx.save();
+    ctx.strokeStyle = "rgba(0,243,255,0.075)"; ctx.lineWidth = 1;
+    for (let x = -40 + offset; x < w + 40; x += 40) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = -40 + offset; y < h + 40; y += 40) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.save();
+    if (shake > 0.2) ctx.translate(rand(-shake, shake), rand(-shake, shake));
+
+    for (const t of trail) {
+      const alpha = Math.max(0, t.life / 0.42) * 0.34;
+      ctx.fillStyle = `rgba(0,243,255,${alpha})`;
+      ctx.shadowColor = "#00f3ff"; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(t.x, t.y, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.shadowBlur = 16;
+    for (const d of debris) {
+      const pulse = 1 + Math.sin(d.phase) * 0.2;
+      ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.phase * 0.15);
+      ctx.fillStyle = "#00f3ff"; ctx.shadowColor = "#00f3ff";
+      ctx.fillRect(-d.r * pulse, -d.r * pulse, d.r * 2 * pulse, d.r * 2 * pulse);
+      ctx.restore();
+    }
+    for (const a of asteroids) {
+      ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(a.rot);
+      ctx.strokeStyle = "#ff007f"; ctx.fillStyle = "rgba(255,0,127,0.12)";
+      ctx.shadowColor = "#ff007f"; ctx.shadowBlur = 16; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 9; i++) {
+        const ang = i / 9 * Math.PI * 2, rr = a.r * (i % 2 ? 0.82 : 1 + Math.sin(i * 7) * 0.09);
+        const x = Math.cos(ang) * rr, y = Math.sin(ang) * rr;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.max);
+      ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    if (running) {
+      ctx.save(); ctx.translate(player.x, player.y); ctx.rotate(player.angle);
+      ctx.shadowColor = "#00f3ff"; ctx.shadowBlur = 18;
+      ctx.fillStyle = "rgba(0,243,255,0.14)"; ctx.strokeStyle = "#00f3ff"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-9, -8); ctx.lineTo(-5, 0); ctx.lineTo(-9, 8); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function frame(now) {
+    const dt = Math.min(0.035, (now - last) / 1000 || 0);
+    last = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  reset();
+  requestAnimationFrame(frame);
+})();
+</script>
 </body>
 </html>
